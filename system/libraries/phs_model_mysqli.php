@@ -579,54 +579,58 @@ abstract class PHS_Model_Mysqli extends PHS_Model_Core_base
 
         $custom_method_exists = @method_exists($this, 'get_insert_prepare_params_'.$params['table_name']);
 
-        if (($custom_method_exists
-             && !($params = @$this->{'get_insert_prepare_params_'.$params['table_name']}($params))
-        )
+        $this->_reset_insert_replacement();
 
-        || (
-            !$custom_method_exists
-            && !($params = $this->get_insert_prepare_params($params))
-        )
+        if (($custom_method_exists
+             && !($params = @$this->{'get_insert_prepare_params_'.$params['table_name']}($params)))
+
+            || (!$custom_method_exists
+                && !($params = $this->get_insert_prepare_params($params)))
         ) {
             $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Couldn\'t parse parameters for database insert.'));
 
             return false;
         }
 
-        if (!($validation_arr = $this->validate_data_for_fields($params))
-            || empty($validation_arr['data_arr'])) {
-            $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Error validating parameters.'));
+        if (($db_insert_arr = $this->_get_insert_replacement_record())) {
+            $this->_reset_insert_replacement();
+            $item_id = $db_insert_arr[$params['table_index']];
+        } else {
+            if (!($validation_arr = $this->validate_data_for_fields($params))
+                || empty($validation_arr['data_arr'])) {
+                $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Error validating parameters.'));
 
-            return false;
-        }
-
-        $insert_arr = $validation_arr['data_arr'];
-        $db_connection = $this->get_db_connection($params);
-
-        if (!($sql = db_quick_insert($this->get_flow_table_name($params), $insert_arr, $db_connection))
-            || !($item_id = db_query_insert($sql, $db_connection))) {
-            if (@method_exists($this, 'insert_failed_'.$params['table_name'])) {
-                @$this->{'insert_failed_'.$params['table_name']}($insert_arr, $params);
-            } else {
-                $this->insert_failed($insert_arr, $params);
+                return false;
             }
 
-            $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Failed saving information to database.'));
+            $insert_arr = $validation_arr['data_arr'];
+            $db_connection = $this->get_db_connection($params);
 
-            return false;
-        }
+            if (!($sql = db_quick_insert($this->get_flow_table_name($params), $insert_arr, $db_connection))
+                || !($item_id = db_query_insert($sql, $db_connection))) {
+                if (@method_exists($this, 'insert_failed_'.$params['table_name'])) {
+                    @$this->{'insert_failed_'.$params['table_name']}($insert_arr, $params);
+                } else {
+                    $this->insert_failed($insert_arr, $params);
+                }
 
-        if (!empty($validation_arr['has_raw_fields'])) {
-            // there are raw fields, so we query for existing data in table...
-            if (!($db_insert_arr = $this->get_details($item_id, $params))) {
                 $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Failed saving information to database.'));
 
                 return false;
             }
-        } else {
-            $db_insert_arr = $this->get_empty_data($params);
-            foreach ($insert_arr as $key => $val) {
-                $db_insert_arr[$key] = $val;
+
+            if (!empty($validation_arr['has_raw_fields'])) {
+                // there are raw fields, so we query for existing data in table...
+                if (!($db_insert_arr = $this->get_details($item_id, $params))) {
+                    $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Failed saving information to database.'));
+
+                    return false;
+                }
+            } else {
+                $db_insert_arr = $this->get_empty_data($params);
+                foreach ($insert_arr as $key => $val) {
+                    $db_insert_arr[$key] = $val;
+                }
             }
         }
 
@@ -639,14 +643,11 @@ abstract class PHS_Model_Mysqli extends PHS_Model_Core_base
 
         $insert_after_exists = @method_exists($this, 'insert_after_'.$params['table_name']);
 
-        if ((
-            $insert_after_exists
-            && !($new_insert_arr = @$this->{'insert_after_'.$params['table_name']}($insert_arr, $params))
-        )
-        || (
-            !$insert_after_exists
-            && !($new_insert_arr = $this->insert_after($insert_arr, $params))
-        )
+        if (($insert_after_exists
+            && !($new_insert_arr = @$this->{'insert_after_'.$params['table_name']}($insert_arr, $params)))
+
+            || (!$insert_after_exists
+                && !($new_insert_arr = $this->insert_after($insert_arr, $params)))
         ) {
             $error_arr = $this->get_error();
 
@@ -662,7 +663,7 @@ abstract class PHS_Model_Mysqli extends PHS_Model_Core_base
 
         PHS_Event_Model_insert::trigger_for_model($this::class, [
             'flow_params' => $params,
-            'fields_arr'  => $validation_arr['data_arr'],
+            'fields_arr'  => $validation_arr['data_arr'] ?? [],
             'record_data' => $insert_arr,
             'model_obj'   => $this,
         ]);
@@ -701,7 +702,7 @@ abstract class PHS_Model_Mysqli extends PHS_Model_Core_base
             return false;
         }
 
-        if (empty($existing_data)
+        if (!$existing_data
             || !($existing_arr = $this->data_to_array($existing_data, $params))
             || !$this->data_key_exists($params['table_index'], $existing_arr)) {
             $this->set_error(self::ERR_EDIT, self::_t('Existing record not found in database.'));
@@ -738,7 +739,7 @@ abstract class PHS_Model_Mysqli extends PHS_Model_Core_base
         }
 
         if (!($validation_arr = $this->validate_data_for_fields($params))
-         || !isset($validation_arr['data_arr']) || !is_array($validation_arr['data_arr'])) {
+            || !isset($validation_arr['data_arr']) || !is_array($validation_arr['data_arr'])) {
             $this->set_error_if_not_set(self::ERR_EDIT, self::_t('Error validating parameters.'));
 
             return false;
@@ -750,7 +751,7 @@ abstract class PHS_Model_Mysqli extends PHS_Model_Core_base
         $new_existing_arr = $existing_arr;
 
         $edit_arr = $validation_arr['data_arr'];
-        if (!empty($edit_arr)
+        if ($edit_arr
             && (!($sql = db_quick_edit($full_table_name, $edit_arr, $db_connection))
                 || !db_query($sql.' WHERE `'.$full_table_name.'`.`'.$params['table_index'].'` = \''.$existing_arr[$params['table_index']].'\'', $db_connection)
             )) {
@@ -1941,11 +1942,11 @@ abstract class PHS_Model_Mysqli extends PHS_Model_Core_base
      * Parses flow parameters if anything special should be done.
      * This should do checks on raw parameters received by insert method.
      *
-     * @param array|bool $params Parameters in the flow
+     * @param array $params Parameters in the flow
      *
-     * @return array|bool Flow parameters array
+     * @return array Flow parameters array
      */
-    protected function get_insert_prepare_params($params)
+    protected function get_insert_prepare_params(array $params): array
     {
         return $params;
     }
