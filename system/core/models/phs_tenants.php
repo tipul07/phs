@@ -281,7 +281,7 @@ class PHS_Model_Tenants extends PHS_Model
 
     public function generate_identifier(): string
     {
-        return md5(uniqid(mt_rand(), true));
+        return md5(uniqid(phs_random_int(), true));
     }
 
     /**

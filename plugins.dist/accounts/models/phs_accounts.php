@@ -921,7 +921,7 @@ class PHS_Model_Accounts extends PHS_Model
 
     public function create_session_id(): string
     {
-        return md5(uniqid(mt_rand(), true));
+        return md5(uniqid(phs_random_int(), true));
     }
 
     public function login(
@@ -2885,7 +2885,7 @@ class PHS_Model_Accounts extends PHS_Model
         for ($ret_len = 0; $ret_len < $len; $ret_len++) {
             $uppercase_char = false;
             // 10% spacial char, 20% digit, 70% letter
-            $dict_index = mt_rand(0, 100);
+            $dict_index = phs_random_int(0, 100);
             if ($dict_index <= $spacial_chars_perc) {
                 $current_dict = $special_chars_dict;
                 $dict_len = $special_chars_dict_len;
@@ -2897,13 +2897,13 @@ class PHS_Model_Accounts extends PHS_Model
             } else {
                 $current_dict = $letters_dict;
                 $dict_len = $letters_dict_len;
-                if (mt_rand(0, 100) > 50) {
+                if (phs_random_int(0, 100) > 50) {
                     $uppercase_char = true;
                     $uppercase_chars++;
                 }
             }
 
-            $ch = substr($current_dict, mt_rand(0, $dict_len - 1), 1);
+            $ch = substr($current_dict, phs_random_int(0, $dict_len - 1), 1);
             if ($uppercase_char) {
                 $ch = strtoupper($ch);
             }
@@ -2913,9 +2913,9 @@ class PHS_Model_Accounts extends PHS_Model
 
         // Add a special char if none was added already
         if (!$special_chars) {
-            $ch = substr($special_chars_dict, mt_rand(0, $special_chars_dict_len - 1), 1);
+            $ch = substr($special_chars_dict, phs_random_int(0, $special_chars_dict_len - 1), 1);
             // 50% in front or in back of the result
-            if (mt_rand(0, 100) > 50) {
+            if (phs_random_int(0, 100) > 50) {
                 $ret .= $ch;
             } else {
                 $ret = $ch.$ret;
@@ -2924,9 +2924,9 @@ class PHS_Model_Accounts extends PHS_Model
 
         // Add a digit char if none was added already
         while ($digit_chars < 2) {
-            $ch = substr($digits_dict, mt_rand(0, $digits_dict_len - 1), 1);
+            $ch = substr($digits_dict, phs_random_int(0, $digits_dict_len - 1), 1);
             // 50% in front or in back of the result
-            if (mt_rand(0, 100) > 50) {
+            if (phs_random_int(0, 100) > 50) {
                 $ret .= $ch;
             } else {
                 $ret = $ch.$ret;

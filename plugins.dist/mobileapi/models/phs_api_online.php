@@ -200,12 +200,12 @@ class PHS_Model_Api_online extends PHS_Model
 
     public function generate_api_key(): string
     {
-        return md5(uniqid(mt_rand(), true));
+        return md5(uniqid(phs_random_int(), true));
     }
 
     public function generate_api_secret(): string
     {
-        return md5(uniqid(mt_rand(), true));
+        return md5(uniqid(phs_random_int(), true));
     }
 
     public function export_data_from_session_data($session_data)

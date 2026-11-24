@@ -330,7 +330,7 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         } catch (\Exception $e) {
             $random_arr = [];
             for ($i = 0; $i < $length; $i++) {
-                $random_arr[] = mt_rand(0, 255);
+                $random_arr[] = phs_random_int(0, 255);
             }
         }
 
