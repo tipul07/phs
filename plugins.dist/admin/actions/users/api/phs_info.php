@@ -7,9 +7,11 @@ use phs\libraries\PHS_Action;
 use phs\libraries\PHS_Params;
 use phs\libraries\PHS_Notifications;
 use phs\plugins\admin\PHS_Plugin_Admin;
+use phs\plugins\accounts\PHS_Plugin_Accounts;
 use phs\system\core\models\PHS_Model_Tenants;
 use phs\system\core\attributes\PHS_Dependency;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
+use phs\plugins\accounts\models\PHS_Model_Accounts_tfa;
 use phs\plugins\accounts\models\PHS_Model_Accounts_tenants;
 use phs\system\core\events\accounts\PHS_Event_Accounts_info_data;
 
@@ -19,6 +21,9 @@ class PHS_Action_Info extends PHS_Action
     private ?PHS_Plugin_Admin $admin_plugin = null;
 
     #[PHS_Dependency]
+    private ?PHS_Plugin_Accounts $accounts_plugin = null;
+
+    #[PHS_Dependency]
     private ?PHS_Model_Accounts $accounts_model = null;
 
     #[PHS_Dependency]
@@ -26,6 +31,9 @@ class PHS_Action_Info extends PHS_Action
 
     #[PHS_Dependency]
     private ?PHS_Model_Accounts_tenants $accounts_tenants_model = null;
+
+    #[PHS_Dependency]
+    private ?PHS_Model_Accounts_tfa $accounts_tfa_model = null;
 
     /**
      * @inheritdoc
@@ -85,7 +93,10 @@ class PHS_Action_Info extends PHS_Action
         $data['account_levels'] = $this->accounts_model->get_levels_as_key_val();
         $data['account_statuses'] = $this->accounts_model->get_statuses_as_key_val();
 
+        $data['admin_plugin'] = $this->admin_plugin;
+        $data['accounts_plugin'] = $this->accounts_plugin;
         $data['accounts_model'] = $this->accounts_model;
+        $data['accounts_tfa_model'] = $this->accounts_tfa_model;
 
         return $this->quick_render_template('users/api/info', $data);
     }

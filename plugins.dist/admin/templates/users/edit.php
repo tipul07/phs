@@ -413,9 +413,10 @@ function close_tenants_dialogue()
 }
 function open_tenants_dialogue()
 {
-    var container_obj = $("#account_tenants_container");
-    if( !container_obj )
+    const container_obj = $("#account_tenants_container");
+    if( !container_obj ) {
         return;
+    }
 
     container_obj.show();
 
@@ -432,9 +433,10 @@ function open_tenants_dialogue()
 }
 function closing_tenants_dialogue()
 {
-    var container_obj = $("#account_tenants_container");
-    if( !container_obj )
+    const container_obj = $("#account_tenants_container");
+    if( !container_obj ) {
         return;
+    }
 
     container_obj.hide();
 
@@ -442,27 +444,30 @@ function closing_tenants_dialogue()
 }
 function update_selected_tenants()
 {
-    var container_obj = $("#account_current_tenants");
-    if( !container_obj )
+    const container_obj = $("#account_current_tenants");
+    if( !container_obj ) {
         return;
+    }
 
-    var old_domain = false;
+    let old_domain = false;
 
-    var selected_tenants = [];
+    const selected_tenants = [];
     $("input:checked[name=account_tenants\\[\\]").each(function(){
-        var tenant_name = $(this).data( 'tenantName' );
+        let tenant_name = $(this).data('tenantName');
         if( tenant_name && tenant_name.length )
         {
-            var tenant_domain = $(this).data( 'tenantDomain' );
+            let tenant_domain = $(this).data('tenantDomain');
 
-            if( !tenant_domain || !tenant_domain.length )
+            if( !tenant_domain || !tenant_domain.length ) {
                 tenant_domain = "";
+            }
 
             if( old_domain !== tenant_domain )
             {
-                var prefix = " - ";
-                if( old_domain !== false )
+                let prefix = " - ";
+                if( old_domain !== false ) {
                     prefix = "<br/> - ";
+                }
 
                 tenant_name = prefix + "<strong>" + tenant_domain + "</strong>: " + tenant_name;
 
@@ -473,10 +478,11 @@ function update_selected_tenants()
         }
     });
 
-    if( selected_tenants.length )
-        container_obj.html( selected_tenants.join( ', ' ) + '.' );
-    else
-        container_obj.html( "<strong><?php echo $this->_pte('ALL TENANTS'); ?></strong>" );
+    if( selected_tenants.length ) {
+        container_obj.html(selected_tenants.join(', ') + '.');
+    } else {
+        container_obj.html("<strong><?php echo $this->_pte('ALL TENANTS'); ?></strong>");
+    }
 }
 
 update_selected_tenants();

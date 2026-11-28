@@ -23,7 +23,7 @@ use phs\system\core\libraries\PHS_Requests_queue_manager;
 
 function phs_version(): string
 {
-    return '1.3.1.4';
+    return '1.3.1.5';
 }
 
 // region Helper functions
@@ -358,17 +358,21 @@ function phs_init_before_bootstrap(): bool
     return true;
 }
 
-function generate_guid(): string
+function phs_random_int(?int $min = null, ?int $max = null): int
 {
     try {
-        return sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x', random_int(0, 65535), random_int(0, 65535),
-            random_int(0, 65535), random_int(16384, 20479), random_int(32768, 49151), random_int(0, 65535), random_int(0, 65535),
-            random_int(0, 65535));
-    } catch (Exception $e) {
-        return sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x', mt_rand(0, 65535), mt_rand(0, 65535),
-            mt_rand(0, 65535), mt_rand(16384, 20479), mt_rand(32768, 49151), mt_rand(0, 65535), mt_rand(0, 65535),
-            mt_rand(0, 65535));
+        return random_int($min ?? PHP_INT_MIN, $max ?? PHP_INT_MAX);
+    } catch (Exception) {
+        return mt_rand($min ?? 0, $max ?? mt_getrandmax());
     }
+}
+
+function generate_guid(): string
+{
+    return sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
+        phs_random_int(0, 65535), phs_random_int(0, 65535),
+        phs_random_int(0, 65535), phs_random_int(16384, 20479), phs_random_int(32768, 49151),
+        phs_random_int(0, 65535), phs_random_int(0, 65535), phs_random_int(0, 65535));
 }
 
 function is_guid(string $guid): bool

@@ -233,12 +233,12 @@ class PHS_Model_Api_keys extends PHS_Model
 
     public function generate_random_api_key(): string
     {
-        return md5(uniqid(mt_rand(), true));
+        return md5(uniqid(phs_random_int(), true));
     }
 
     public function generate_random_api_secret(): string
     {
-        return md5(uniqid(mt_rand(), true));
+        return md5(uniqid(phs_random_int(), true));
     }
 
     final public function fields_definition($params = false): ?array

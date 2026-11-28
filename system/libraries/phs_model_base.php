@@ -37,6 +37,8 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
 
     protected static array $tables_arr = [];
 
+    protected static array $_insert_replacements = [];
+
     //
     // region Model class methods
     //
@@ -377,8 +379,8 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
         $this->reset_error();
 
         if (!($flow_params = $this->fetch_default_flow_params($flow_params))
-         || !($flow_table_name = $this->get_flow_table_name($flow_params))
-         || !($my_driver = $this->get_model_driver())) {
+            || !($flow_table_name = $this->get_flow_table_name($flow_params))
+            || !($my_driver = $this->get_model_driver())) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('Failed validating flow parameters.'));
 
             return null;
@@ -686,6 +688,28 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
         }
 
         return $params;
+    }
+
+    public function low_level_edit_record(array | PHS_Record_data $db_record, array $db_fields, ?array $flow_arr = []): null | array | PHS_Record_data
+    {
+        if (!$db_record || !$db_fields
+           || !($flow_arr = $this->fetch_default_flow_params($flow_arr))
+           || !($full_table_name = $this->get_flow_table_name($flow_arr))
+           || !($flow_arr['fields'] = $db_fields)
+           || !($flow_arr['action'] = 'edit')
+           || !($validation_arr = $this->validate_data_for_fields($flow_arr))
+           || empty($validation_arr['data_arr'])
+           || !($sql = db_quick_edit($full_table_name, $validation_arr['data_arr'], $this->get_db_connection($flow_arr)))
+           || !db_query($sql.' WHERE `'.$full_table_name.'`.`'.$flow_arr['table_index'].'` = \''.prepare_data($db_record[$flow_arr['table_index']]).'\'',
+               $this->get_db_connection($flow_arr))) {
+            return null;
+        }
+
+        foreach ($validation_arr['data_arr'] as $key => $val) {
+            $db_record[$key] = $val;
+        }
+
+        return $db_record;
     }
 
     /**
@@ -1792,6 +1816,35 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
         return $fields_arr;
     }
 
+    protected function _reset_insert_replacement(): void
+    {
+        if (isset(self::$_insert_replacements[$this::class])) {
+            unset(self::$_insert_replacements[$this::class]);
+        }
+    }
+
+    /**
+     * This is used inside get_insert_prepare_params_XXX method when we want to use an existing database record
+     * instead of adding a new record (usually for soft deletes)
+     *
+     * @param null|array|PHS_Record_data $db_record
+     */
+    protected function _set_insert_replacement_record(null | array | PHS_Record_data $db_record): void
+    {
+        if (!$db_record) {
+            $this->_reset_insert_replacement();
+
+            return;
+        }
+
+        self::$_insert_replacements[$this::class] = $db_record;
+    }
+
+    protected function _get_insert_replacement_record(): null | array | PHS_Record_data
+    {
+        return self::$_insert_replacements[$this::class] ?? null;
+    }
+
     protected function _relations_definition(): void
     {
     }
@@ -1971,7 +2024,6 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
             'model_obj'          => $this,
         ];
 
-        /** @var PHS_Event_Model_validate_data_fields $event_obj */
         if (($event_obj = PHS_Event_Model_validate_data_fields::trigger($input_arr))) {
             if (($new_flow_params = $event_obj->get_output('flow_params'))) {
                 $flow_params = self::merge_array_assoc($flow_params, $new_flow_params);
@@ -2206,7 +2258,7 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
     protected static function cached_db_add_column_index(string $column, string $table_name, string $driver): bool
     {
         if (empty(self::$tables_arr[$driver][$table_name][$column])
-         || !is_array(self::$tables_arr[$driver][$table_name][$column])) {
+            || !is_array(self::$tables_arr[$driver][$table_name][$column])) {
             return false;
         }
 
@@ -2218,7 +2270,7 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
     protected static function cached_db_drop_column_index(string $column, string $table_name, string $driver): bool
     {
         if (empty(self::$tables_arr[$driver][$table_name][$column])
-         || !is_array(self::$tables_arr[$driver][$table_name][$column])) {
+            || !is_array(self::$tables_arr[$driver][$table_name][$column])) {
             return false;
         }
 
@@ -2230,7 +2282,7 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
     protected static function cached_db_set_column_definition(string $column, array $definition, string $table_name, string $driver): bool
     {
         if (empty(self::$tables_arr[$driver][$table_name])
-         || !is_array(self::$tables_arr[$driver][$table_name])) {
+            || !is_array(self::$tables_arr[$driver][$table_name])) {
             return false;
         }
 
@@ -2242,7 +2294,7 @@ abstract class PHS_Model_Core_base extends PHS_Has_db_settings
     protected static function cached_db_remove_column(string $column, string $table_name, string $driver): bool
     {
         if (empty(self::$tables_arr[$driver][$table_name][$column])
-         || !is_array(self::$tables_arr[$driver][$table_name][$column])) {
+            || !is_array(self::$tables_arr[$driver][$table_name][$column])) {
             return true;
         }
 

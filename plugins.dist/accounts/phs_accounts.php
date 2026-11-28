@@ -318,6 +318,11 @@ class PHS_Plugin_Accounts extends PHS_Plugin
         ];
     }
 
+    public function get_tfa_policies(): array
+    {
+        return self::$TFA_POLICY_ARR;
+    }
+
     public function should_announce_pass_change(): bool
     {
         return (bool)($this->get_plugin_settings()['announce_pass_change'] ?? true);
@@ -338,19 +343,34 @@ class PHS_Plugin_Accounts extends PHS_Plugin
         return (bool)($this->get_plugin_settings()['replace_nick_with_email'] ?? false);
     }
 
+    public function get_min_password_length(): int
+    {
+        return (int)($this->get_plugin_settings()['min_password_length'] ?? 0);
+    }
+
+    public function get_password_regexp(): string
+    {
+        return $this->get_plugin_settings()['password_regexp'] ?? '';
+    }
+
+    public function tfa_policy(): int
+    {
+        return (int)($this->get_plugin_settings()['2fa_policy'] ?? 0);
+    }
+
     public function tfa_policy_is_off(): bool
     {
-        return (int)($this->get_plugin_settings()['2fa_policy'] ?? 0) === self::TFA_POLICY_OFF;
+        return $this->tfa_policy() === self::TFA_POLICY_OFF;
     }
 
     public function tfa_policy_is_optional(): bool
     {
-        return (int)($this->get_plugin_settings()['2fa_policy'] ?? 0) === self::TFA_POLICY_OPTIONAL;
+        return $this->tfa_policy() === self::TFA_POLICY_OPTIONAL;
     }
 
     public function tfa_policy_is_enforced(): bool
     {
-        return (int)($this->get_plugin_settings()['2fa_policy'] ?? 0) === self::TFA_POLICY_ENFORCED;
+        return $this->tfa_policy() === self::TFA_POLICY_ENFORCED;
     }
 
     public function tfa_remember_device_length(): int

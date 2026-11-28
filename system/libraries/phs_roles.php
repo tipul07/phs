@@ -7,7 +7,8 @@ use phs\system\core\models\PHS_Model_Roles;
 class PHS_Roles extends PHS_Registry
 {
     public const ROLE_GUEST = 'phs_guest', ROLE_MEMBER = 'phs_member', ROLE_OPERATOR = 'phs_operator', ROLE_ADMIN = 'phs_admin',
-        ROLE_TENANT_ADMIN = 'phs_tenant_admin', ROLE_PLATFORM_OPERATIONS = 'phs_platform_operations';
+        ROLE_TENANT_ADMIN = 'phs_tenant_admin', ROLE_TFA_MANAGER = 'phs_tfa_manager',
+        ROLE_PLATFORM_OPERATIONS = 'phs_platform_operations';
 
     public const ROLEU_CONTACT_US = 'phs_contact_us', ROLEU_REGISTER = 'phs_register',
         ROLEU_MANAGE_ROLES = 'phs_manage_roles', ROLEU_LIST_ROLES = 'phs_list_roles',
@@ -26,15 +27,15 @@ class PHS_Roles extends PHS_Registry
         ROLEU_LIST_HTTP_CALLS = 'phs_list_http_calls', ROLEU_MANAGE_HTTP_CALLS = 'phs_manage_http_calls',
 
         // Tenant role units
-        ROLEU_TENANTS_LIST = 'phs_list_tenants', ROLEU_TENANTS_MANAGE = 'phs_manage_tenants';
+        ROLEU_TENANTS_LIST = 'phs_list_tenants', ROLEU_TENANTS_MANAGE = 'phs_manage_tenants',
 
-    /** @var null|PHS_Model_Roles */
+        // TFA role units
+        ROLEU_LIST_TFA = 'phs_list_tfa', ROLEU_MANAGE_TFA = 'phs_manage_tfa';
+
     private static ?PHS_Model_Roles $_role_model = null;
 
-    public static function transform_string_to_slug($str): ?string
+    public static function transform_string_to_slug(string $str): ?string
     {
-        self::st_reset_error();
-
         if (!self::load_dependencies()) {
             return null;
         }
@@ -51,7 +52,7 @@ class PHS_Roles extends PHS_Registry
             return null;
         }
 
-        if (empty($account_data)
+        if (!$account_data
             || null === ($return_arr = self::$_role_model->user_has_roles($account_data, $role_list, $params))) {
             self::st_copy_or_set_error(self::$_role_model,
                 self::ERR_FUNCTIONALITY, self::_t('Error checking user roles.'));
@@ -120,8 +121,6 @@ class PHS_Roles extends PHS_Registry
 
     public static function get_role_role_units_slugs(int | string | array | PHS_Record_data $role_data): ?array
     {
-        self::st_reset_error();
-
         if (!self::load_dependencies()) {
             return null;
         }
@@ -300,20 +299,13 @@ class PHS_Roles extends PHS_Registry
         return $role_arr;
     }
 
-    /**
-     * @param array $params
-     *
-     * @return null|array
-     */
     public static function register_role_unit(array $params): ?array
     {
-        self::st_reset_error();
-
         if (!self::load_dependencies()) {
             return null;
         }
 
-        if (empty($params)) {
+        if (!$params) {
             self::st_set_error(self::ERR_PARAMETERS, self::_t('Please provide valid parameters for this role unit.'));
 
             return null;
@@ -325,31 +317,26 @@ class PHS_Roles extends PHS_Registry
             return null;
         }
 
-        $role_model = self::$_role_model;
-
-        $constrain_arr = [];
-        $constrain_arr['slug'] = $params['slug'];
-
         $check_params = [];
         $check_params['table_name'] = 'roles_units';
         $check_params['result_type'] = 'single';
         $check_params['details'] = '*';
 
-        if (($role_unit_arr = self::$_role_model->get_details_fields($constrain_arr, $check_params))) {
+        if (($role_unit_arr = self::$_role_model->get_details_fields(['slug' => $params['slug']], $check_params))) {
             // TODO: check $role_arr['plugin'] if it is same as $params['plugin'] (don't allow other plugins to overwrite role units)
             $edit_fields_arr = [];
             $check_fields = self::$_role_model::get_register_edit_role_unit_fields();
 
             foreach ($check_fields as $key => $def_val) {
                 if (array_key_exists($key, $role_unit_arr)
-                 && array_key_exists($key, $params)
-                 && (string)$role_unit_arr[$key] !== (string)$params[$key]) {
+                    && array_key_exists($key, $params)
+                    && (string)$role_unit_arr[$key] !== (string)$params[$key]) {
                     $edit_fields_arr[$key] = $params[$key];
                 }
             }
 
             if (empty($role_unit_arr['plugin'])
-             && !empty($params['plugin'])) {
+                && !empty($params['plugin'])) {
                 $edit_fields_arr['plugin'] = $params['plugin'];
             }
 
@@ -377,11 +364,8 @@ class PHS_Roles extends PHS_Registry
             $insert_arr['fields'] = $params;
 
             if (!($role_unit_arr = self::$_role_model->insert($insert_arr))) {
-                if (self::$_role_model->has_error()) {
-                    self::st_copy_error(self::$_role_model);
-                } else {
-                    self::st_set_error(self::ERR_FUNCTIONALITY, self::_t('Error adding role unit [%s] to database.', $params['slug']));
-                }
+                self::st_copy_or_set_error(self::$_role_model,
+                    self::ERR_FUNCTIONALITY, self::_t('Error adding role unit [%s] to database.', $params['slug']));
 
                 return null;
             }
@@ -395,7 +379,7 @@ class PHS_Roles extends PHS_Registry
         self::st_reset_error();
 
         if (empty(self::$_role_model)
-         && !(self::$_role_model = PHS_Model_Roles::get_instance())) {
+            && !(self::$_role_model = PHS_Model_Roles::get_instance())) {
             self::st_set_error(self::ERR_DEPENDENCIES, self::_t('Error loading required resources.'));
 
             return false;

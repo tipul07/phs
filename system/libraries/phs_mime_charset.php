@@ -1,6 +1,8 @@
 <?php
 namespace phs\libraries;
 
+use Throwable;
+
 class PHS_Mime_charset
 {
     public const DEFAULT_CHARSET = 'UTF-8';

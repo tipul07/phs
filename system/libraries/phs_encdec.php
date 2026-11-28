@@ -110,7 +110,7 @@ class PHS_Encdec extends PHS_Language
         }
 
         // create 'header' of encryption string
-        $internal_key_index = mt_rand(0, $this->internal_keys_count - 1);
+        $internal_key_index = phs_random_int(0, $this->internal_keys_count - 1);
         $internal_key = strtoupper($this->internal_keys[$internal_key_index]);
         $encrypted_str = base_convert($internal_key_index, 10, 35);
 

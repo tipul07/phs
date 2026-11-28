@@ -5,12 +5,15 @@ use Exception;
 use phs\PHS_Db;
 use MongoDB\BSON\ObjectId;
 use phs\system\core\events\models\PHS_Event_Model_delete;
+use phs\system\core\events\models\PHS_Event_Model_insert;
 
 abstract class PHS_Model_Mongo extends PHS_Model_Core_base
 {
     public const FTYPE_DOUBLE = 1, FTYPE_STRING = 2, FTYPE_OBJECT = 3, FTYPE_ARRAY = 4, FTYPE_BINARY_DATA = 5, FTYPE_UNDEFINED = 6,
         FTYPE_OBJECT_ID = 7, FTYPE_BOOLEAN = 8, FTYPE_DATE = 9, FTYPE_NULL = 10, FTYPE_REGULAR_EXPRESSION = 11, FTYPE_JAVASCRIPT = 12,
         FTYPE_SYMBOL = 13, FTYPE_SCOPE_JAVASCRIPT = 14, FTYPE_INTEGER = 15, FTYPE_TIMESTAMP = 16, FTYPE_MIN_KEY = 17, FTYPE_MAX_KEY = 18;
+
+    public const RECORD_NEW_INSERT_KEY = '{new_in_db}';
 
     private static array $FTYPE_ARR = [
         self::FTYPE_DOUBLE             => ['title' => 'Double', 'type_ids' => [1], 'default_value' => 0, ],
@@ -370,12 +373,12 @@ abstract class PHS_Model_Mongo extends PHS_Model_Core_base
     //
     //  region CRUD functionality
     //
-    public function insert($params)
+    public function insert(array $params)
     {
         $this->reset_error();
 
         if (!($params = $this->fetch_default_flow_params($params))
-         || !isset($params['fields']) || !is_array($params['fields'])) {
+            || !isset($params['fields']) || !is_array($params['fields'])) {
             $this->set_error(self::ERR_INSERT, self::_t('Failed validating flow parameters.'));
 
             return false;
@@ -383,63 +386,60 @@ abstract class PHS_Model_Mongo extends PHS_Model_Core_base
 
         $params['action'] = 'insert';
 
-        if ((
-            @method_exists($this, 'get_insert_prepare_params_'.$params['table_name'])
-            && !($params = @call_user_func([$this, 'get_insert_prepare_params_'.$params['table_name']], $params))
-        )
+        $custom_method_exists = @method_exists($this, 'get_insert_prepare_params_'.$params['table_name']);
 
-        || (
-            !@method_exists($this, 'get_insert_prepare_params_'.$params['table_name'])
-            && !($params = $this->get_insert_prepare_params($params))
-        )
+        $this->_reset_insert_replacement();
+
+        if (($custom_method_exists
+             && !($params = @$this->{'get_insert_prepare_params_'.$params['table_name']}($params)))
+
+            || (!$custom_method_exists
+                && !($params = $this->get_insert_prepare_params($params)))
         ) {
-            if (!$this->has_error()) {
-                $this->set_error(self::ERR_INSERT, self::_t('Couldn\'t parse parameters for database insert.'));
-            }
+            $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Couldn\'t parse parameters for database insert.'));
 
             return false;
         }
 
-        if (!($validation_arr = $this->validate_data_for_fields($params))
-         || empty($validation_arr['data_arr'])) {
-            if (!$this->has_error()) {
-                $this->set_error(self::ERR_INSERT, self::_t('Error validating parameters.'));
-            }
-
-            return false;
-        }
-
-        $insert_arr = $validation_arr['data_arr'];
-        $db_connection = $this->get_db_connection($params);
-
-        if (!($sql = db_quick_insert($this->get_flow_table_name($params), $insert_arr, $db_connection))
-         || !($item_id = db_query_insert($sql, $db_connection))) {
-            if (@method_exists($this, 'insert_failed_'.$params['table_name'])) {
-                @call_user_func([$this, 'insert_failed_'.$params['table_name']], $insert_arr, $params);
-            } else {
-                $this->insert_failed($insert_arr, $params);
-            }
-
-            if (!$this->has_error()) {
-                $this->set_error(self::ERR_INSERT, self::_t('Failed saving information to database.'));
-            }
-
-            return false;
-        }
-
-        if (!empty($validation_arr['has_raw_fields'])) {
-            // there are raw fields, so we query for existing data in table...
-            if (!($db_insert_arr = $this->get_details($item_id, $params))) {
-                if (!$this->has_error()) {
-                    $this->set_error(self::ERR_INSERT, self::_t('Failed saving information to database.'));
-                }
+        if (($db_insert_arr = $this->_get_insert_replacement_record())) {
+            $this->_reset_insert_replacement();
+            $item_id = $db_insert_arr[$params['table_index']];
+        } else {
+            if (!($validation_arr = $this->validate_data_for_fields($params))
+                || empty($validation_arr['data_arr'])) {
+                $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Error validating parameters.'));
 
                 return false;
             }
-        } else {
-            $db_insert_arr = $this->get_empty_data($params);
-            foreach ($insert_arr as $key => $val) {
-                $db_insert_arr[$key] = $val;
+
+            $insert_arr = $validation_arr['data_arr'];
+            $db_connection = $this->get_db_connection($params);
+
+            if (!($sql = db_quick_insert($this->get_flow_table_name($params), $insert_arr, $db_connection))
+                || !($item_id = db_query_insert($sql, $db_connection))) {
+                if (@method_exists($this, 'insert_failed_'.$params['table_name'])) {
+                    @$this->{'insert_failed_'.$params['table_name']}($insert_arr, $params);
+                } else {
+                    $this->insert_failed($insert_arr, $params);
+                }
+
+                $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Failed saving information to database.'));
+
+                return false;
+            }
+
+            if (!empty($validation_arr['has_raw_fields'])) {
+                // there are raw fields, so we query for existing data in table...
+                if (!($db_insert_arr = $this->get_details($item_id, $params))) {
+                    $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Failed saving information to database.'));
+
+                    return false;
+                }
+            } else {
+                $db_insert_arr = $this->get_empty_data($params);
+                foreach ($insert_arr as $key => $val) {
+                    $db_insert_arr[$key] = $val;
+                }
             }
         }
 
@@ -450,32 +450,32 @@ abstract class PHS_Model_Mongo extends PHS_Model_Core_base
         // Set to tell future calls record was just added to database...
         $insert_arr[self::RECORD_NEW_INSERT_KEY] = true;
 
-        $insert_after_exists = (@method_exists($this, 'insert_after_'.$params['table_name']) ? true : false);
+        $insert_after_exists = @method_exists($this, 'insert_after_'.$params['table_name']);
 
-        if ((
-            $insert_after_exists
-            && !($new_insert_arr = @call_user_func([$this, 'insert_after_'.$params['table_name']], $insert_arr, $params))
-        )
+        if (($insert_after_exists
+             && !($new_insert_arr = @$this->{'insert_after_'.$params['table_name']}($insert_arr, $params)))
 
-        || (
-            !$insert_after_exists
-            && !($new_insert_arr = $this->insert_after($insert_arr, $params))
-        )
+            || (!$insert_after_exists
+                && !($new_insert_arr = $this->insert_after($insert_arr, $params)))
         ) {
             $error_arr = $this->get_error();
 
             $this->hard_delete($insert_arr);
 
-            if (self::arr_has_error($error_arr)) {
-                $this->copy_error_from_array($error_arr);
-            } elseif (!$this->has_error()) {
-                $this->set_error(self::ERR_INSERT, self::_t('Failed actions after database insert.'));
-            }
+            $this->copy_or_set_error_from_array($error_arr,
+                self::ERR_INSERT, self::_t('Failed actions after database insert.'));
 
             return false;
         }
 
         $insert_arr = $new_insert_arr;
+
+        PHS_Event_Model_insert::trigger_for_model($this::class, [
+            'flow_params' => $params,
+            'fields_arr'  => $validation_arr['data_arr'] ?? [],
+            'record_data' => $insert_arr,
+            'model_obj'   => $this,
+        ]);
 
         return $insert_arr;
     }
@@ -1454,11 +1454,11 @@ abstract class PHS_Model_Mongo extends PHS_Model_Core_base
      * Parses flow parameters if anything special should be done.
      * This should do checks on raw parameters received by insert method.
      *
-     * @param array|bool $params Parameters in the flow
+     * @param array $params Parameters in the flow
      *
-     * @return array|bool Flow parameters array
+     * @return array Flow parameters array
      */
-    protected function get_insert_prepare_params($params)
+    protected function get_insert_prepare_params(array $params): array
     {
         return $params;
     }

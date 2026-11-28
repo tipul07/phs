@@ -208,9 +208,9 @@ class PHS_Image_code extends PHS_Library
             return;
         }
 
-        $bg_colorr = round(mt_rand(230, 240));
-        $bg_colorg = round(mt_rand(230, 240));
-        $bg_colorb = round(mt_rand(230, 240));
+        $bg_colorr = phs_random_int(230, 240);
+        $bg_colorg = phs_random_int(230, 240);
+        $bg_colorb = phs_random_int(230, 240);
 
         $bg_color = @imagecolorallocate($im, $bg_colorr, $bg_colorg, $bg_colorb);
         @imagefilledrectangle($im, 0, 0, $imgw, $imgh, $bg_color);
@@ -224,7 +224,7 @@ class PHS_Image_code extends PHS_Library
          && @function_exists('imageftbbox') && @function_exists('imagettftext')) {
             $ttf_usage = true;
             if (empty($font_size)) {
-                $size = round(mt_rand(18, 22));
+                $size = phs_random_int(18, 22);
             } else {
                 $size = $font_size;
             }
@@ -242,16 +242,16 @@ class PHS_Image_code extends PHS_Library
         $x = $startx;
         $y = round($imgh / 2);
         for ($i = 0; $i < $len; $i++) {
-            $r1 = round(mt_rand(140, 150));
-            $g1 = round(mt_rand(140, 150));
-            $b1 = round(mt_rand(140, 150));
+            $r1 = phs_random_int(140, 150);
+            $g1 = phs_random_int(140, 150);
+            $b1 = phs_random_int(140, 150);
 
-            $r2 = round(mt_rand(190, 200));
-            $g2 = round(mt_rand(190, 200));
-            $b2 = round(mt_rand(190, 200));
+            $r2 = phs_random_int(190, 200);
+            $g2 = phs_random_int(190, 200);
+            $b2 = phs_random_int(190, 200);
 
             if ($ttf_usage) {
-                $angle = mt_rand(-20, 20);
+                $angle = phs_random_int(-20, 20);
 
                 $c1 = @imagecolorallocate($im, $r1, $g1, $b1);
                 $c2 = @imagecolorallocate($im, $r2, $g2, $b2);
@@ -280,7 +280,7 @@ class PHS_Image_code extends PHS_Library
                 $colors[2][1] = $bg_colorg;
                 $colors[2][2] = $bg_colorb;
 
-                $angle = mt_rand(-10, 10);
+                $angle = phs_random_int(-10, 10);
 
                 if (!$this->create_nottf_charimg($im, $angle, $x, $y - round($bbheight / 2) - 7, $str[$i], $colors, $bbwidth, $bbheight)) {
                     $this->set_error(self::ERR_NOIMG, 'Error while creating image.');
@@ -292,21 +292,21 @@ class PHS_Image_code extends PHS_Library
         }
 
         for ($i = 0; $i < $imgw; $i += 20) {
-            $c1 = @imagecolorallocate($im, round(mt_rand(150, 225)), round(mt_rand(150, 225)), round(mt_rand(150, 225)));
-            $c2 = @imagecolorallocate($im, round(mt_rand(150, 225)), round(mt_rand(150, 225)), round(mt_rand(150, 225)));
+            $c1 = @imagecolorallocate($im, phs_random_int(150, 225), phs_random_int(150, 225), phs_random_int(150, 225));
+            $c2 = @imagecolorallocate($im, phs_random_int(150, 225), phs_random_int(150, 225), phs_random_int(150, 225));
 
             $style = [$c1, $c1, $c1, $c1, $c1, $c2, $c2, $c2, $c2, $c2];
             @imagesetstyle($im, $style);
-            @imageline($im, $i, 0, $i + round(rand(-3, 8)), $imgh, IMG_COLOR_STYLED);
+            @imageline($im, $i, 0, $i + phs_random_int(-3, 8), $imgh, IMG_COLOR_STYLED);
         }
 
         for ($i = 0; $i < $imgh; $i += 10) {
-            $c1 = @imagecolorallocate($im, round(mt_rand(150, 225)), round(mt_rand(150, 225)), round(mt_rand(150, 225)));
-            $c2 = @imagecolorallocate($im, round(mt_rand(150, 225)), round(mt_rand(150, 225)), round(mt_rand(150, 225)));
+            $c1 = @imagecolorallocate($im, phs_random_int(150, 225), phs_random_int(150, 225), phs_random_int(150, 225));
+            $c2 = @imagecolorallocate($im, phs_random_int(150, 225), phs_random_int(150, 225), phs_random_int(150, 225));
 
             $style = [$c1, $c1, $c1, $c1, $c1, $c2, $c2, $c2, $c2, $c2];
             @imagesetstyle($im, $style);
-            @imageline($im, 0, $i, $imgw, $i + round(mt_rand(-3, 8)), IMG_COLOR_STYLED);
+            @imageline($im, 0, $i, $imgw, $i + phs_random_int(-3, 8), IMG_COLOR_STYLED);
         }
 
         switch ($this->output_type) {
@@ -374,7 +374,7 @@ class PHS_Image_code extends PHS_Library
 
     private function _generate_public_code(): string
     {
-        return base_convert(time(), 10, 35).':'.md5(uniqid(mt_rand(), true));
+        return base_convert(time(), 10, 35).':'.md5(uniqid(phs_random_int(), true));
     }
 
     private function _decode_public_code(): ?array

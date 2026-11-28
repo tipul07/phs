@@ -531,7 +531,7 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
      *
      * @return array|bool
      */
-    public function insert($params)
+    public function insert(array $params)
     {
         $this->reset_error();
 
@@ -546,54 +546,58 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
 
         $custom_method_exists = @method_exists($this, 'get_insert_prepare_params_'.$params['table_name']);
 
-        if (($custom_method_exists
-             && !($params = @$this->{'get_insert_prepare_params_'.$params['table_name']}($params))
-        )
+        $this->_reset_insert_replacement();
 
-        || (
-            !$custom_method_exists
-            && !($params = $this->get_insert_prepare_params($params))
-        )
+        if (($custom_method_exists
+             && !($params = @$this->{'get_insert_prepare_params_'.$params['table_name']}($params)))
+
+            || (!$custom_method_exists
+                && !($params = $this->get_insert_prepare_params($params)))
         ) {
             $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Couldn\'t parse parameters for database insert.'));
 
             return false;
         }
 
-        if (!($validation_arr = $this->validate_data_for_fields($params))
-            || empty($validation_arr['data_arr'])) {
-            $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Error validating parameters.'));
+        if (($db_insert_arr = $this->_get_insert_replacement_record())) {
+            $this->_reset_insert_replacement();
+            $item_id = $db_insert_arr[$params['table_index']];
+        } else {
+            if (!($validation_arr = $this->validate_data_for_fields($params))
+                || empty($validation_arr['data_arr'])) {
+                $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Error validating parameters.'));
 
-            return false;
-        }
-
-        $insert_arr = $validation_arr['data_arr'];
-        $db_connection = $this->get_db_connection($params);
-
-        if (!($sql = db_quick_insert($this->get_flow_table_name($params), $insert_arr, $db_connection))
-         || !($item_id = db_query_insert($sql, $db_connection))) {
-            if (@method_exists($this, 'insert_failed_'.$params['table_name'])) {
-                @$this->{'insert_failed_'.$params['table_name']}($insert_arr, $params);
-            } else {
-                $this->insert_failed($insert_arr, $params);
+                return false;
             }
 
-            $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Failed saving information to database.'));
+            $insert_arr = $validation_arr['data_arr'];
+            $db_connection = $this->get_db_connection($params);
 
-            return false;
-        }
+            if (!($sql = db_quick_insert($this->get_flow_table_name($params), $insert_arr, $db_connection))
+                || !($item_id = db_query_insert($sql, $db_connection))) {
+                if (@method_exists($this, 'insert_failed_'.$params['table_name'])) {
+                    @$this->{'insert_failed_'.$params['table_name']}($insert_arr, $params);
+                } else {
+                    $this->insert_failed($insert_arr, $params);
+                }
 
-        if (!empty($validation_arr['has_raw_fields'])) {
-            // there are raw fields, so we query for existing data in table...
-            if (!($db_insert_arr = $this->get_details($item_id, $params))) {
                 $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Failed saving information to database.'));
 
                 return false;
             }
-        } else {
-            $db_insert_arr = $this->get_empty_data($params);
-            foreach ($insert_arr as $key => $val) {
-                $db_insert_arr[$key] = $val;
+
+            if (!empty($validation_arr['has_raw_fields'])) {
+                // there are raw fields, so we query for existing data in table...
+                if (!($db_insert_arr = $this->get_details($item_id, $params))) {
+                    $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Failed saving information to database.'));
+
+                    return false;
+                }
+            } else {
+                $db_insert_arr = $this->get_empty_data($params);
+                foreach ($insert_arr as $key => $val) {
+                    $db_insert_arr[$key] = $val;
+                }
             }
         }
 
@@ -606,25 +610,18 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
 
         $insert_after_exists = @method_exists($this, 'insert_after_'.$params['table_name']);
 
-        if ((
-            $insert_after_exists
-            && !($new_insert_arr = @$this->{'insert_after_'.$params['table_name']}($insert_arr, $params))
-        )
+        if (($insert_after_exists
+             && !($new_insert_arr = @$this->{'insert_after_'.$params['table_name']}($insert_arr, $params)))
 
-        || (
-            !$insert_after_exists
-            && !($new_insert_arr = $this->insert_after($insert_arr, $params))
-        )
+            || (!$insert_after_exists
+                && !($new_insert_arr = $this->insert_after($insert_arr, $params)))
         ) {
             $error_arr = $this->get_error();
 
             $this->hard_delete($insert_arr);
 
-            if (self::arr_has_error($error_arr)) {
-                $this->copy_error_from_array($error_arr);
-            } elseif (!$this->has_error()) {
-                $this->set_error(self::ERR_INSERT, self::_t('Failed actions after database insert.'));
-            }
+            $this->copy_or_set_error_from_array($error_arr,
+                self::ERR_INSERT, self::_t('Failed actions after database insert.'));
 
             return false;
         }
@@ -633,7 +630,7 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
 
         PHS_Event_Model_insert::trigger_for_model($this::class, [
             'flow_params' => $params,
-            'fields_arr'  => $validation_arr['data_arr'],
+            'fields_arr'  => $validation_arr['data_arr'] ?? [],
             'record_data' => $insert_arr,
             'model_obj'   => $this,
         ]);
@@ -641,18 +638,27 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
         return $insert_arr;
     }
 
-    public function record_is_new($record_arr): bool
+    public function insert_as_record_data(array $params): ?PHS_Record_data
     {
+        if (!($new_record = $this->insert($params))) {
+            $this->set_error_if_not_set(self::ERR_INSERT, self::_t('Error inserting record to the database.'));
+
+            return null;
+        }
+
+        return $this->record_data_from_array($new_record);
+    }
+
+    public function record_is_new(array | PHS_Record_data $record_arr): bool
+    {
+        if ($record_arr instanceof PHS_Record_data) {
+            return $record_arr->record_is_new();
+        }
+
         return !empty($record_arr[self::RECORD_NEW_INSERT_KEY]);
     }
 
-    /**
-     * @param int|array $existing_data
-     * @param array $params
-     *
-     * @return array|bool
-     */
-    public function edit($existing_data, $params)
+    public function edit(int | array | PHS_Record_data $existing_data, array $params)
     {
         $this->reset_error();
 
@@ -675,7 +681,9 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
         $original_record_arr = $existing_arr;
 
         // If this was a new record in db, it is not anymore...
-        if (isset($existing_arr[self::RECORD_NEW_INSERT_KEY])) {
+        if ($existing_arr instanceof PHS_Record_data) {
+            $existing_arr->mark_as_not_new();
+        } elseif (isset($existing_arr[self::RECORD_NEW_INSERT_KEY])) {
             unset($existing_arr[self::RECORD_NEW_INSERT_KEY]);
         }
 
@@ -697,7 +705,7 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
         }
 
         if (!($validation_arr = $this->validate_data_for_fields($params))
-         || !isset($validation_arr['data_arr']) || !is_array($validation_arr['data_arr'])) {
+            || !isset($validation_arr['data_arr']) || !is_array($validation_arr['data_arr'])) {
             $this->set_error_if_not_set(self::ERR_EDIT, self::_t('Error validating parameters.'));
 
             return false;
@@ -709,10 +717,10 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
         $new_existing_arr = $existing_arr;
 
         $edit_arr = $validation_arr['data_arr'];
-        if (!empty($edit_arr)
-         && (!($sql = db_quick_edit($full_table_name, $edit_arr, $db_connection))
+        if ($edit_arr
+            && (!($sql = db_quick_edit($full_table_name, $edit_arr, $db_connection))
                 || !db_query($sql.' WHERE `'.$full_table_name.'`.`'.$params['table_index'].'` = \''.$existing_arr[$params['table_index']].'\'', $db_connection)
-         )) {
+            )) {
             if (@method_exists($this, 'edit_failed_'.$params['table_name'])) {
                 @$this->{'edit_failed_'.$params['table_name']}($existing_arr, $edit_arr, $params);
             } else {
@@ -1906,11 +1914,11 @@ abstract class PHS_Model_Sqlite extends PHS_Model_Core_base
      * Parses flow parameters if anything special should be done.
      * This should do checks on raw parameters received by insert method.
      *
-     * @param array|bool $params Parameters in the flow
+     * @param array $params Parameters in the flow
      *
-     * @return array|bool Flow parameters array
+     * @return array Flow parameters array
      */
-    protected function get_insert_prepare_params($params)
+    protected function get_insert_prepare_params(array $params): array
     {
         return $params;
     }
