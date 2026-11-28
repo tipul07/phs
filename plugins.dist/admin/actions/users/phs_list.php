@@ -13,6 +13,7 @@ use phs\plugins\accounts\PHS_Plugin_Accounts;
 use phs\system\core\models\PHS_Model_Tenants;
 use phs\system\core\attributes\PHS_Dependency;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
+use phs\plugins\admin\controllers\PHS_Controller_Index;
 use phs\plugins\admin\actions\users\api\PHS_Action_Info;
 use phs\plugins\accounts\models\PHS_Model_Accounts_tenants;
 
@@ -36,6 +37,8 @@ class PHS_Action_List extends PHS_Action_Generic_list
     private ?PHS_Model_Tenants $_tenants_model = null;
 
     private array $_tenants_list_arr = [];
+
+    protected static ?string $_default_controller_for_route = PHS_Controller_Index::class;
 
     /**
      * @inheritdoc
@@ -803,6 +806,6 @@ class PHS_Action_List extends PHS_Action_Generic_list
         </script>
         <?php
 
-            return ob_get_clean();
+        return ob_get_clean();
     }
 }

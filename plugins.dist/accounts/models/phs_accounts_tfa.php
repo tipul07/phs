@@ -56,31 +56,18 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return self::CODE_LENGTH;
     }
 
-    /**
-     * @param int|array $tfa_data
-     *
-     * @return bool
-     */
-    public function is_setup_completed($tfa_data): bool
+    public function is_setup_completed(int | array | PHS_Record_data $tfa_data): bool
     {
         return ($tfa_arr = $this->data_to_array($tfa_data))
                && !empty($tfa_arr['setup']);
     }
 
-    /**
-     * @param int|array $tfa_data
-     *
-     * @return bool
-     */
-    public function is_recovery_code_downloaded($tfa_data): bool
+    public function is_recovery_code_downloaded(int | array | PHS_Record_data $tfa_data): bool
     {
         return ($tfa_arr = $this->data_to_array($tfa_data))
                && !empty($tfa_arr['recovery_downloaded']);
     }
 
-    /**
-     * @return bool
-     */
     public function is_session_tfa_valid(): bool
     {
         return ($online_arr = PHS::current_user_session())
@@ -88,9 +75,6 @@ class PHS_Model_Accounts_tfa extends PHS_Model
                && parse_db_date($online_arr['tfa_expiration']) > time();
     }
 
-    /**
-     * @return bool
-     */
     public function is_device_tfa_valid(): bool
     {
         return $this->_accounts_plugin->tfa_remember_device_length()
@@ -170,11 +154,24 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return true;
     }
 
-    public function cancel_tfa_setup($tfa_data): ?bool
+    public function cancel_tfa_setup_for_account(int | array | PHS_Record_data $account_data): ?bool
+    {
+        if (!($tfa_data = $this->get_tfa_data_for_account($account_data))
+           || empty($tfa_data['tfa_data'])) {
+            $this->set_error_if_not_set(self::ERR_PARAMETERS, $this->_pt('Cannot obtain TFA data for this account.'));
+
+            return null;
+        }
+
+        return $this->cancel_tfa_setup($tfa_data['tfa_data']);
+    }
+
+    public function cancel_tfa_setup(int | array | PHS_Record_data $tfa_data): ?bool
     {
         $this->reset_error();
 
-        if (!($tfa_arr = $this->data_to_array($tfa_data))) {
+        if (!$tfa_data
+            || !($tfa_arr = $this->data_to_array($tfa_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid TFA data provided.'));
 
             return null;
@@ -182,7 +179,7 @@ class PHS_Model_Accounts_tfa extends PHS_Model
 
         // make sure that any sessions of TFA user are invalidated
         if (($flow_arr = $this->_accounts_model->fetch_default_flow_params(['table_name' => 'online']))
-         && ($table_name = $this->_accounts_model->get_flow_table_name($flow_arr))) {
+            && ($table_name = $this->_accounts_model->get_flow_table_name($flow_arr))) {
             db_query('UPDATE `'.$table_name.'` SET tfa_expiration = NULL WHERE uid = \''.$tfa_arr['uid'].'\'', $flow_arr['db_connection']);
         }
 
@@ -195,16 +192,12 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return true;
     }
 
-    /**
-     * @param int|array $tfa_data
-     *
-     * @return null|array
-     */
-    public function finish_tfa_setup($tfa_data): ?array
+    public function finish_tfa_setup(int | array | PHS_Record_data $tfa_data): ?array
     {
         $this->reset_error();
 
-        if (!($tfa_arr = $this->data_to_array($tfa_data))) {
+        if (!$tfa_data
+            || !($tfa_arr = $this->data_to_array($tfa_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid TFA data provided.'));
 
             return null;
@@ -223,16 +216,12 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return $new_tfa_arr;
     }
 
-    /**
-     * @param int|array $tfa_data
-     *
-     * @return null|array
-     */
-    public function recovery_codes_downloaded_for_tfa($tfa_data): ?array
+    public function recovery_codes_downloaded_for_tfa(int | array | PHS_Record_data $tfa_data): ?array
     {
         $this->reset_error();
 
-        if (!($tfa_arr = $this->data_to_array($tfa_data))) {
+        if (!$tfa_data
+            || !($tfa_arr = $this->data_to_array($tfa_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid TFA data provided.'));
 
             return null;
@@ -251,25 +240,15 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return $new_tfa_arr;
     }
 
-    /**
-     * @param int|array $tfa_data
-     * @param string $code
-     * @param null|array $params
-     *
-     * @return null|bool
-     */
-    public function verify_code_for_tfa_data($tfa_data, string $code, ?array $params = null): ?bool
+    public function verify_code_for_tfa_data(int | array | PHS_Record_data $tfa_data, string $code, array $params = []): ?bool
     {
         $this->reset_error();
-
-        if (empty($params)) {
-            $params = [];
-        }
 
         $params['discrepancy'] = (int)($params['discrepancy'] ?? 1);
         $params['time_slice'] ??= null;
 
-        if (!($tfa_arr = $this->data_to_array($tfa_data))) {
+        if (!$tfa_data
+            || !($tfa_arr = $this->data_to_array($tfa_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid TFA data provided.'));
 
             return null;
@@ -284,17 +263,12 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return self::verify_code_with_secret($secret, $code, $params['discrepancy'], $params['time_slice']);
     }
 
-    /**
-     * @param int|array $tfa_data
-     * @param string $code
-     *
-     * @return null|bool
-     */
-    public function verify_recovery_code_for_tfa_data($tfa_data, string $code): ?bool
+    public function verify_recovery_code_for_tfa_data(int | array | PHS_Record_data $tfa_data, string $code): ?bool
     {
         $this->reset_error();
 
-        if (!($tfa_arr = $this->data_to_array($tfa_data))) {
+        if (!$tfa_data
+            || !($tfa_arr = $this->data_to_array($tfa_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid TFA data provided.'));
 
             return null;
@@ -309,11 +283,6 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return in_array($code, $codes_arr, true);
     }
 
-    /**
-     * @param int $length
-     *
-     * @return null|string
-     */
     public function generate_secret(int $length = 16): ?string
     {
         $this->reset_error();
@@ -343,12 +312,6 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return $secret;
     }
 
-    /**
-     * @param int $codes_no
-     * @param int $secret_length
-     *
-     * @return array
-     */
     public function generate_recovery_codes(int $codes_no = 8, int $secret_length = 16): array
     {
         $result_arr = [];
@@ -359,11 +322,6 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return $result_arr;
     }
 
-    /**
-     * @param bool $force
-     *
-     * @return null|array
-     */
     public function get_tfa_for_current_account(bool $force = false): ?array
     {
         static $tfa_arr = null;
@@ -594,7 +552,8 @@ class PHS_Model_Accounts_tfa extends PHS_Model
     {
         $this->reset_error();
 
-        if (!($tfa_arr = $this->data_to_array($tfa_data))) {
+        if (!$tfa_data
+            || !($tfa_arr = $this->data_to_array($tfa_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Two factor authentication data not found in database.'));
 
             return null;

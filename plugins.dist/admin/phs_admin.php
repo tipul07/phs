@@ -468,6 +468,22 @@ class PHS_Plugin_Admin extends PHS_Plugin
                 ],
             ],
 
+            PHS_Roles::ROLE_TFA_MANAGER => [
+                'name'        => 'TFA manager',
+                'description' => 'Role assigned to accounts that can administrate TFA.',
+                'role_units'  => [
+                    // Roles...
+                    PHS_Roles::ROLEU_MANAGE_TFA => [
+                        'name'        => 'Manage TFA',
+                        'description' => 'Allow user to define or edit TFA',
+                    ],
+                    PHS_Roles::ROLEU_LIST_TFA => [
+                        'name'        => 'List TFA',
+                        'description' => 'Allow user to view defined TFA',
+                    ],
+                ],
+            ],
+
             PHS_Roles::ROLE_PLATFORM_OPERATIONS => [
                 'name'        => 'Platform operations',
                 'description' => 'Role assigned to accounts that do operation tasks on the platform.',
@@ -726,6 +742,16 @@ class PHS_Plugin_Admin extends PHS_Plugin
     {
         return can(PHS_Roles::ROLEU_MANAGE_HTTP_CALLS, null, $user_data);
     }
+
+    public function can_admin_list_tfa(bool | null | int | array $user_data = null): bool
+    {
+        return can(PHS_Roles::ROLEU_LIST_TFA, null, $user_data);
+    }
+
+    public function can_admin_manage_tfa(bool | null | int | array $user_data = null): bool
+    {
+        return can(PHS_Roles::ROLEU_MANAGE_TFA, null, $user_data);
+    }
     // endregion Can_* section
 
     public function listen_after_left_menu_admin(PHS_Event_Layout $event_obj): bool
@@ -738,12 +764,12 @@ class PHS_Plugin_Admin extends PHS_Plugin
     public function listen_web_template_rendering(PHS_Event_Template $event_obj): bool
     {
         if ($event_obj->get_input('page_template') === 'template_admin'
-         && ($current_theme = PHS::get_theme()) !== 'default'
-         && ($settings_arr = $this->get_plugin_settings())) {
+            && ($current_theme = PHS::get_theme()) !== 'default'
+            && ($settings_arr = $this->get_plugin_settings())) {
             PHS::set_theme('default');
 
             if (!empty($settings_arr['current_theme_as_default_in_admin'])
-             && !empty($current_theme)) {
+                && !empty($current_theme)) {
                 PHS::set_defaut_theme($current_theme);
             }
         }

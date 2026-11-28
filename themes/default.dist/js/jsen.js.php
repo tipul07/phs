@@ -1316,47 +1316,47 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
 
         // Create AJAX request
         createAjaxDialog : function( o ) {
-            var defaults = {
-                width             : 600,
-                height            : 400,
-                suffix            : "",
-                cache_response    : false,
-                stack             : true,
-                adjust_top_for_height : true,
+            const defaults = {
+                width: 600,
+                height: 400,
+                suffix: "",
+                cache_response: false,
+                stack: true,
+                adjust_top_for_height: true,
 
                 // Source of dialog content
-                url               : null,
-                method            : "GET",
-                url_data          : "",
+                url: null,
+                method: "GET",
+                url_data: "",
                 // Content from where html() will be used
-                source_obj        : null,
+                source_obj: null,
                 // If true source_obj will be appended (preserving DOM objects)
-                source_not_cloned : false,
+                source_not_cloned: false,
                 // Tells where to put source_obj DOM object once dialog will get destroyed (if source_not_cloned is true)
-                source_parent     : null,
+                source_parent: null,
 
-                draggable         : true,
-                resizable         : false,
-                title             : "",
-                parent_tag        : "body",
-                autoshow          : false,
-                opacity           : 0.9,
-                cssclass          : ["phs_jsenOverlay"],
-                close_outside_click : true,
-                dialog_show         : "",
+                draggable: true,
+                resizable: false,
+                title: "",
+                parent_tag: "body",
+                autoshow: false,
+                opacity: 0.9,
+                cssclass: ["phs_jsenOverlay"],
+                close_outside_click: true,
+                dialog_show: "",
 
-                onclose           : null,
-                onbeforeclose     : null,
-                onsuccess         : null,
-                onfailed          : null,
+                onclose: null,
+                onbeforeclose: null,
+                onsuccess: null,
+                onfailed: null,
 
-                dialog_full_options : null
+                dialog_full_options: null
             };
 
-            var options = $.extend( {}, defaults, o );
+            const options = $.extend({}, defaults, o);
 
             // Remove Dialog ( if previously created )
-            var dialog_obj = $("#" + PHS_JSEN.dialogs_prefix + options.suffix);
+            let dialog_obj = $("#" + PHS_JSEN.dialogs_prefix + options.suffix);
             if( dialog_obj ) {
                 dialog_obj.dialog( "destroy" ).remove();
             }
@@ -1369,80 +1369,80 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
 
             dialog_obj = $("#" + PHS_JSEN.dialogs_prefix + options.suffix);
             if( dialog_obj ) {
-                var dialog_default_options_obj = {
+                const dialog_default_options_obj = {
                     width: options.width,
                     height: options.height,
                     draggable: options.draggable,
                     dialogClass: options.cssclass,
                     stack: options.stack,
                     title: options.title,
-                    overlay: { opacity: 0.9, background: "#000" },
+                    overlay: {opacity: 0.9, background: "#000"},
 
                     modal: true,
                     minHeight: 300,
                     autoOpen: false,
-                    position: { my: "center", at: "center", of: window },
+                    position: {my: "center", at: "center", of: window},
                     resizable: options.resizable,
 
-                    beforeClose: function( event, ui ) {
-                        if( options.onbeforeclose ) {
-                            if( typeof options.onbeforeclose === "function" ) {
+                    beforeClose: function (event, ui) {
+                        if (options.onbeforeclose) {
+                            if (typeof options.onbeforeclose === "function") {
                                 options.onbeforeclose();
-                            } else if( typeof options.onbeforeclose === "string" ) {
+                            } else if (typeof options.onbeforeclose === "string") {
                                 eval(options.onbeforeclose);
                             }
                         }
                     },
 
-                    open: function( event, ui ) {
+                    open: function (event, ui) {
                         $('.ui-widget-overlay').css('opacity', options.opacity);
                     }
                 };
 
-                var dialog_options_obj = {};
-                if( options.dialog_full_options )
-                    dialog_options_obj = $.extend( {}, dialog_default_options_obj, options.dialog_full_options );
-                else
+                let dialog_options_obj = {};
+                if( options.dialog_full_options ) {
+                    dialog_options_obj = $.extend({}, dialog_default_options_obj, options.dialog_full_options);
+                } else {
                     dialog_options_obj = dialog_default_options_obj;
-
+                }
                 dialog_obj.dialog( dialog_options_obj );
 
                 // Check if we should call an url
                 if( typeof options.url !== "undefined" && options.url ) {
-                    var ajax_params = {
+                    const ajax_params = {
                         cache_response: options.cache_response,
                         method: options.method,
                         url_data: options.url_data,
                         full_buffer: true,
 
-                        onsuccess: function( response, status, ajax_obj ) {
+                        onsuccess: function (response, status, ajax_obj) {
                             //var diag_container = $( "#" + PHS_JSEN.dialogs_prefix + options.suffix );
 
-                            if( dialog_obj ) {
-                                dialog_obj.html( response );
-                                dialog_obj.dialog( "open" );
+                            if (dialog_obj) {
+                                dialog_obj.html(response);
+                                dialog_obj.dialog("open");
                             }
 
-                            if( options.onsuccess ) {
-                                if( typeof options.onsuccess === "function" ) {
+                            if (options.onsuccess) {
+                                if (typeof options.onsuccess === "function") {
                                     options.onsuccess();
-                                } else if( typeof options.onsuccess == "string" ) {
+                                } else if (typeof options.onsuccess == "string") {
                                     eval(options.onsuccess);
                                 }
                             }
                         },
 
-                        onfailed: function( ajax_obj, status, error_exception ) {
+                        onfailed: function (ajax_obj, status, error_exception) {
                             //var diag_container = $( "#" + PHS_JSEN.dialogs_prefix + options.suffix );
-                            if( dialog_obj ) {
-                                dialog_obj.html( "<?php echo PHS_Language::_te('Error obtaining dialogue body. Please try again.'); ?>" );
-                                dialog_obj.dialog( "open" );
+                            if (dialog_obj) {
+                                dialog_obj.html("<?php echo PHS_Language::_te('Error obtaining dialogue body. Please try again.'); ?>");
+                                dialog_obj.dialog("open");
                             }
 
-                            if( options.onfailed ) {
-                                if( typeof options.onfailed === "function" ) {
+                            if (options.onfailed) {
+                                if (typeof options.onfailed === "function") {
                                     options.onfailed(dialog_obj);
-                                } else if( typeof options.onfailed == "string" ) {
+                                } else if (typeof options.onfailed == "string") {
                                     eval(options.onfailed);
                                 }
                             }
@@ -1454,7 +1454,7 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
 
                     // Check if we have an object to extract html() from
                 if( typeof( options.source_obj ) !== "undefined" && options.source_obj ) {
-                    var source_container = null;
+                    let source_container = null;
                     if( typeof( options.source_obj ) === "string" ) {
                         source_container = $( '#' + options.source_obj );
                         options.source_obj = source_container;
@@ -1556,7 +1556,7 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
         // Close Loading div...
         closeLoadingDialog : function( suffix ) {
             // Remove Dialog ( if previously created )
-            var loading_dialog_obj = $("#phs_jsen_loading" + suffix);
+            const loading_dialog_obj = $("#phs_jsen_loading" + suffix);
             if( loading_dialog_obj ) {
                 loading_dialog_obj.remove();
             }
@@ -1564,21 +1564,21 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
 
         // Create Loading div...
         createLoadingDialog : function( o ) {
-            var options = $.extend( {}, {
-                width       : 320,
-                height      : 100,
-                suffix      : "",
-                message     : "",
-                stack       : true,
-                draggable   : true,
-                close_on_escape : false,
-                title       : "<?php echo PHS::_te('Please wait...'); ?>",
-                parent_tag  : "body",
-                cssclass    : "ui-dialog-no-close ui-dialog-loading"
-            }, o );
+            const options = $.extend({}, {
+                width: 320,
+                height: 100,
+                suffix: "",
+                message: "",
+                stack: true,
+                draggable: true,
+                close_on_escape: false,
+                title: "<?php echo PHS::_te('Please wait...'); ?>",
+                parent_tag: "body",
+                cssclass: "ui-dialog-no-close ui-dialog-loading"
+            }, o);
 
             // Remove Dialog ( if previously created )
-            var loading_dialog_obj = $("#phs_jsen_loading" + options.suffix);
+            const loading_dialog_obj = $("#phs_jsen_loading" + options.suffix);
             if( loading_dialog_obj ) {
                 loading_dialog_obj.remove();
             }
@@ -1619,13 +1619,13 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
         },
 
         keyPressHandler : function() {
-            var r = $(PHS_JSEN.default_action_13);
+            const r = $(PHS_JSEN.default_action_13);
             if( !r || !r.length ) {
                 return;
             }
 
             r.each( function() {
-                var a = $(this);
+                let a = $(this);
                 while( a && a.length && a.attr( "tagName" ) !== "FORM" ) {
                     a = a.parent()
                 }

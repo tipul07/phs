@@ -5,15 +5,17 @@ use phs\libraries\PHS_Model;
 use phs\libraries\PHS_Params;
 use phs\libraries\PHS_Record_data;
 use phs\traits\PHS_Model_Trait_statuses;
+use phs\system\core\attributes\PHS_Dependency;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
 
 class PHS_Model_Roles extends PHS_Model
 {
     use PHS_Model_Trait_statuses;
 
-    public const ERR_READ = 10000, ERR_WRITE = 10001;
-
     public const STATUS_INACTIVE = 1, STATUS_ACTIVE = 2, STATUS_DELETED = 3, STATUS_SUSPENDED = 4;
+
+    #[PHS_Dependency]
+    private ?PHS_Model_Accounts $_accounts_model = null;
 
     protected static array $STATUSES_ARR = [
         self::STATUS_INACTIVE  => ['title' => 'Inactive'],
@@ -21,8 +23,6 @@ class PHS_Model_Roles extends PHS_Model
         self::STATUS_DELETED   => ['title' => 'Deleted'],
         self::STATUS_SUSPENDED => ['title' => 'Suspended'],
     ];
-
-    private static ?PHS_Model_Accounts $_accounts_model = null;
 
     public function get_model_version(): string
     {
@@ -91,8 +91,8 @@ class PHS_Model_Roles extends PHS_Model
     {
         $this->reset_error();
 
-        if (empty($role_data)
-         || !($role_arr = $this->data_to_array($role_data))) {
+        if (!$role_data
+            || !($role_arr = $this->data_to_array($role_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Role not found in database.'));
 
             return null;
@@ -120,8 +120,8 @@ class PHS_Model_Roles extends PHS_Model
     {
         $this->reset_error();
 
-        if (empty($role_data)
-         || !($role_arr = $this->data_to_array($role_data))) {
+        if (!$role_data
+            || !($role_arr = $this->data_to_array($role_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Role not found in database.'));
 
             return null;
@@ -149,8 +149,8 @@ class PHS_Model_Roles extends PHS_Model
     {
         $this->reset_error();
 
-        if (empty($role_data)
-         || !($role_arr = $this->data_to_array($role_data))) {
+        if (!$role_data
+            || !($role_arr = $this->data_to_array($role_data))) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Role not found in database.'));
 
             return null;
@@ -660,21 +660,17 @@ class PHS_Model_Roles extends PHS_Model
      */
     public function unlink_roles_from_user(int | array | PHS_Record_data $account_data, string | array $roles_arr): bool
     {
-        if (!$this->_load_dependencies()) {
-            return false;
-        }
-
         if (!is_array($roles_arr)) {
             $roles_arr = [$roles_arr];
         }
 
-        if (empty($roles_arr)) {
+        if (!$roles_arr) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('No roles provided to unlink from account.'));
 
             return false;
         }
 
-        if (!($account_arr = self::$_accounts_model->data_to_array($account_data))) {
+        if (!($account_arr = $this->_accounts_model->data_to_array($account_data))) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('Account not found in database.'));
 
             return false;
@@ -698,20 +694,9 @@ class PHS_Model_Roles extends PHS_Model
         return true;
     }
 
-    /**
-     * Un-links all roles from one account.
-     *
-     * @param int|array|PHS_Record_data $account_data Account id or account array
-     *
-     * @return bool
-     */
     public function unlink_all_roles_from_user(int | array | PHS_Record_data $account_data): bool
     {
-        if (!$this->_load_dependencies()) {
-            return false;
-        }
-
-        if (!($account_arr = self::$_accounts_model->data_to_array($account_data))) {
+        if (!($account_arr = $this->_accounts_model->data_to_array($account_data))) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('Account not found in database.'));
 
             return false;
@@ -728,13 +713,6 @@ class PHS_Model_Roles extends PHS_Model
         return true;
     }
 
-    /**
-     * Un-links roles from accounts.
-     *
-     * @param array|int $role_data Role id or role array
-     *
-     * @return bool
-     */
     public function unlink_role_from_all_users(int | array | PHS_Record_data $role_data): bool
     {
         $this->reset_error();
@@ -757,22 +735,10 @@ class PHS_Model_Roles extends PHS_Model
         return true;
     }
 
-    /**
-     * Check if provided roles are exactly the ones assigned to provided account
-     *
-     * @param array|int $account_data Account id or account array
-     * @param array $roles_arr Roles passed as slugs, id or role array
-     *
-     * @return bool
-     */
     public function account_roles_changed(int | array | PHS_Record_data $account_data, array $roles_arr): bool
     {
-        if (!$this->_load_dependencies()) {
-            return false;
-        }
-
         if (empty($account_data)
-            || !($account_arr = self::$_accounts_model->data_to_array($account_data))) {
+            || !($account_arr = $this->_accounts_model->data_to_array($account_data))) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('Account not found in database.'));
 
             return false;
@@ -784,32 +750,19 @@ class PHS_Model_Roles extends PHS_Model
         );
     }
 
-    /**
-     * Links role units to roles. We assume role units were already created.
-     *
-     * @param int|array|PHS_Record_data $account_data Account id or account array
-     * @param string|array $roles_arr Roles passed as slugs, id or role array
-     * @param array $params Functionality parameters
-     *
-     * @return bool
-     */
     public function link_roles_to_user(int | array | PHS_Record_data $account_data, string | array $roles_arr, array $params = []): bool
     {
         $params['append_roles'] = !isset($params['append_roles']) || !empty($params['append_roles']);
 
-        if (!$this->_load_dependencies()) {
-            return false;
-        }
-
-        if (empty($account_data)
-            || !($account_arr = self::$_accounts_model->data_to_array($account_data))) {
+        if (!$account_data
+            || !($account_arr = $this->_accounts_model->data_to_array($account_data))) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('Account not found in database.'));
 
             return false;
         }
 
         if (!($flow_params = $this->fetch_default_flow_params(['table_name' => 'roles_users']))
-         || !($ru_table = $this->get_flow_table_name($flow_params))) {
+            || !($ru_table = $this->get_flow_table_name($flow_params))) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('Invalid flow parameters.'));
 
             return false;
@@ -956,10 +909,6 @@ class PHS_Model_Roles extends PHS_Model
      */
     public function user_has_roles(int | array | PHS_Record_data $account_data, string | array $roles_list, array $params = []): ?array
     {
-        if (!$this->_load_dependencies()) {
-            return null;
-        }
-
         $logical_operations = ['and', 'or'];
 
         $params['logical_operation'] = empty($params['logical_operation'])
@@ -984,21 +933,21 @@ class PHS_Model_Roles extends PHS_Model
         $account_arr = false;
         if (is_array($account_data)) {
             $account_arr = $account_data;
-            if (isset($account_arr[self::$_accounts_model::ROLES_USER_KEY])
-                && is_array($account_arr[self::$_accounts_model::ROLES_USER_KEY])) {
-                $account_slugs = $account_arr[self::$_accounts_model::ROLES_USER_KEY];
+            if (isset($account_arr[$this->_accounts_model::ROLES_USER_KEY])
+                && is_array($account_arr[$this->_accounts_model::ROLES_USER_KEY])) {
+                $account_slugs = $account_arr[$this->_accounts_model::ROLES_USER_KEY];
             } else {
                 $account_slugs = $this->get_user_roles_slugs($account_arr) ?: [];
-                $account_arr[self::$_accounts_model::ROLES_USER_KEY] = $account_slugs;
+                $account_arr[$this->_accounts_model::ROLES_USER_KEY] = $account_slugs;
             }
         } elseif (is_scalar($account_data)) {
             $account_id = (int)$account_data;
             if ((string)$account_id !== (string)$account_data
-                || !($account_arr = self::$_accounts_model->get_details($account_id))) {
+                || !($account_arr = $this->_accounts_model->get_details($account_id))) {
                 $account_arr = false;
             } else {
                 $account_slugs = $this->get_user_roles_slugs($account_arr) ?: [];
-                $account_arr[self::$_accounts_model::ROLES_USER_KEY] = $account_slugs;
+                $account_arr[$this->_accounts_model::ROLES_USER_KEY] = $account_slugs;
             }
         }
 
@@ -1062,33 +1011,30 @@ class PHS_Model_Roles extends PHS_Model
         }
 
         if (!in_array($params['logical_operation'], $logical_operations, true)
-         || (empty(self::$_accounts_model) && !$this->_load_dependencies())
-         || !($all_role_unit_ids = $this->get_all_role_units())
-         || !($role_unit_ids = $this->role_units_list_to_ids($role_units_list))) {
+            || !($all_role_unit_ids = $this->get_all_role_units())
+            || !($role_unit_ids = $this->role_units_list_to_ids($role_units_list))) {
             return null;
         }
-
-        $accounts_model = self::$_accounts_model;
 
         $account_slugs = [];
         $account_arr = false;
         if (is_array($account_data) || $account_data instanceof PHS_Record_data) {
             $account_arr = $account_data;
-            if (isset($account_arr[$accounts_model::ROLE_UNITS_USER_KEY])
-                && is_array($account_arr[$accounts_model::ROLE_UNITS_USER_KEY])) {
-                $account_slugs = $account_arr[$accounts_model::ROLE_UNITS_USER_KEY];
+            if (isset($account_arr[$this->_accounts_model::ROLE_UNITS_USER_KEY])
+                && is_array($account_arr[$this->_accounts_model::ROLE_UNITS_USER_KEY])) {
+                $account_slugs = $account_arr[$this->_accounts_model::ROLE_UNITS_USER_KEY];
             } else {
                 $account_slugs = $this->get_user_role_units_slugs($account_arr) ?: [];
-                $account_arr[$accounts_model::ROLE_UNITS_USER_KEY] = $account_slugs;
+                $account_arr[$this->_accounts_model::ROLE_UNITS_USER_KEY] = $account_slugs;
             }
         } elseif (is_scalar($account_data)) {
             $account_id = (int)$account_data;
             if ((string)$account_id !== (string)$account_data
-                || !($account_arr = $accounts_model->get_details($account_id))) {
+                || !($account_arr = $this->_accounts_model->get_details($account_id))) {
                 $account_arr = false;
             } else {
                 $account_slugs = $this->get_user_role_units_slugs($account_arr) ?: [];
-                $account_arr[$accounts_model::ROLE_UNITS_USER_KEY] = $account_slugs;
+                $account_arr[$this->_accounts_model::ROLE_UNITS_USER_KEY] = $account_slugs;
             }
         }
 
@@ -1128,13 +1074,8 @@ class PHS_Model_Roles extends PHS_Model
     {
         $this->reset_error();
 
-        if (empty(self::$_accounts_model)
-            && !$this->_load_dependencies()) {
-            return null;
-        }
-
-        if (empty($account_data)
-            || !($account_arr = self::$_accounts_model->data_to_array($account_data))) {
+        if (!$account_data
+            || !($account_arr = $this->_accounts_model->data_to_array($account_data))) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('Account not found in database.'));
 
             return null;
@@ -1161,13 +1102,8 @@ class PHS_Model_Roles extends PHS_Model
     {
         $this->reset_error();
 
-        if (empty(self::$_accounts_model)
-            && !$this->_load_dependencies()) {
-            return null;
-        }
-
-        if (empty($account_data)
-            || !($account_arr = self::$_accounts_model->data_to_array($account_data))) {
+        if (!$account_data
+            || !($account_arr = $this->_accounts_model->data_to_array($account_data))) {
             $this->set_error(self::ERR_PARAMETERS, self::_t('Account not found in database.'));
 
             return null;
@@ -1691,20 +1627,6 @@ class PHS_Model_Roles extends PHS_Model
         }
 
         return $params;
-    }
-
-    private function _load_dependencies(): bool
-    {
-        $this->reset_error();
-
-        if (!self::$_accounts_model
-            && !(self::$_accounts_model = PHS_Model_Accounts::get_instance())) {
-            $this->set_error(self::ERR_DEPENDENCIES, self::_t('Error loading required resources.'));
-
-            return false;
-        }
-
-        return true;
     }
 
     /**

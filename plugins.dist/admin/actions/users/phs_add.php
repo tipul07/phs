@@ -34,12 +34,12 @@ class PHS_Action_Add extends PHS_Action
 
         $tenants_model = null;
         if (!($accounts_plugin = PHS_Plugin_Accounts::get_instance())
-         || !($admin_plugin = PHS_Plugin_Admin::get_instance())
-         || !($accounts_plugin_settings = $accounts_plugin->get_plugin_settings())
-         || !($accounts_model = PHS_Model_Accounts::get_instance())
-         || !($roles_model = PHS_Model_Roles::get_instance())
-         || !($plugins_model = PHS_Model_Plugins::get_instance())
-         || ($is_multi_tenant && !($tenants_model = PHS_Model_Tenants::get_instance()))
+            || !($admin_plugin = PHS_Plugin_Admin::get_instance())
+            || !($accounts_plugin_settings = $accounts_plugin->get_plugin_settings())
+            || !($accounts_model = PHS_Model_Accounts::get_instance())
+            || !($roles_model = PHS_Model_Roles::get_instance())
+            || !($plugins_model = PHS_Model_Plugins::get_instance())
+            || ($is_multi_tenant && !($tenants_model = PHS_Model_Tenants::get_instance()))
         ) {
             PHS_Notifications::add_error_notice($this->_pt('Error loading required resources.'));
 
@@ -52,13 +52,11 @@ class PHS_Action_Add extends PHS_Action
             return self::default_action_result();
         }
 
-        if (!($roles_by_slug = $roles_model->get_all_roles_by_slug())) {
-            $roles_by_slug = [];
-        }
+        $roles_by_slug = $roles_model->get_all_roles_by_slug();
 
         $all_tenants_arr = [];
         if ($is_multi_tenant
-        && !($all_tenants_arr = $tenants_model->get_all_tenants())) {
+            && !($all_tenants_arr = $tenants_model->get_all_tenants())) {
             $all_tenants_arr = [];
         }
 
