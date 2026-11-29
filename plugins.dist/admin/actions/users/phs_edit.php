@@ -226,10 +226,12 @@ class PHS_Action_Edit extends PHS_Action
             'roles_by_slug'   => $roles_by_slug,
             'all_tenants_arr' => $all_tenants_arr,
 
-            'tenants_model'   => $this->_tenants_model,
-            'roles_model'     => $this->_roles_model,
-            'plugins_model'   => $this->_plugins_model,
-            'accounts_plugin' => $this->_accounts_plugin,
+            'tenants_model'      => $this->_tenants_model,
+            'roles_model'        => $this->_roles_model,
+            'plugins_model'      => $this->_plugins_model,
+            'accounts_tfa_model' => $this->_accounts_tfa_model,
+            'accounts_plugin'    => $this->_accounts_plugin,
+            'admin_plugin'       => $this->_admin_plugin,
         ]);
     }
 }

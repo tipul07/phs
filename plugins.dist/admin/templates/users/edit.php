@@ -2,14 +2,20 @@
 /** @var \phs\system\core\views\PHS_View $this */
 
 use phs\PHS;
+use phs\PHS_Ajax;
 use phs\PHS_Tenants;
+use phs\libraries\PHS_Utils;
 use phs\plugins\admin\actions\users\PHS_Action_Edit;
 
 /** @var \phs\system\core\models\PHS_Model_Roles $roles_model */
 /** @var \phs\plugins\accounts\PHS_Plugin_Accounts $accounts_plugin */
+/** @var \phs\plugins\accounts\models\PHS_Model_Accounts_tfa $accounts_tfa_model */
+/** @var \phs\plugins\admin\PHS_Plugin_Admin $admin_plugin */
 /** @var \phs\system\core\models\PHS_Model_Plugins $plugins_model */
 if (!($roles_model = $this->view_var('roles_model'))
     || !($accounts_plugin = $this->view_var('accounts_plugin'))
+    || !($admin_plugin = $this->view_var('admin_plugin'))
+    || !($accounts_tfa_model = $this->view_var('accounts_tfa_model'))
     || !($plugins_model = $this->view_var('plugins_model'))
     || !($account_arr = $this->view_var('account_data'))) {
     return $this->_pt('Error loading required resources.');
@@ -31,6 +37,8 @@ $db_account_tenants = $this->view_var('db_account_tenants') ?: [];
 $all_tenants_arr = $this->view_var('all_tenants_arr') ?: [];
 
 $current_user = PHS::user_logged_in();
+
+$can_manage_tfa = $admin_plugin->can_admin_manage_tfa();
 ?>
 <form id="edit_user_form" name="edit_user_form" method="post"
       action="<?php echo PHS::url(PHS_Action_Edit::class, ['uid' => $this->view_var('uid')]); ?>">
@@ -211,7 +219,76 @@ if (!empty($pass_regexp)) {
                value="<?php echo $this->_pt('Save Changes'); ?>" />
         </div>
     </div>
+    <?php
+if ($admin_plugin->can_admin_list_tfa()) {
+    $tfa_data = $accounts_tfa_model->get_tfa_data_for_account($account_arr)['tfa_data'] ?? null;
+    ?>
+    <section class="heading-bordered">
+        <h3><?php echo $this->_pt('Two Factor Authentication'); ?></h3>
+    </section>
 
+    <div class="row mb-2">
+        <label class="col-sm-3 col-form-label"><?php echo $this->_pt('TFA Policy'); ?></label>
+        <div class="col-sm-9"><?php
+            echo $accounts_plugin->get_tfa_policies()[$accounts_plugin->tfa_policy()] ?? $this->_pt('N/A');
+    ?></div>
+    </div>
+
+    <div class="row mb-2">
+        <label class="col-sm-3 col-form-label"><?php echo $this->_pt('TFA Created'); ?></label>
+        <div class="col-sm-9"><?php
+    echo !empty($tfa_data['cdate']) ? PHS_Utils::pretty_date_html($tfa_data['cdate']) : $this->_pt('N/A');
+    ?></div>
+    </div>
+
+    <div class="row mb-2">
+        <label class="col-sm-3 col-form-label"><?php echo $this->_pt('TFA Setup Finished'); ?></label>
+        <div class="col-sm-9"><?php
+    echo !empty($tfa_data['setup']) ? PHS_Utils::pretty_date_html($tfa_data['setup']) : $this->_pt('N/A');
+    ?></div>
+    </div>
+
+    <div class="row mb-2">
+        <label class="col-sm-3 col-form-label"><?php echo $this->_pt('TFA Recovery Downloaded'); ?></label>
+        <div class="col-sm-9"><?php
+    echo !empty($tfa_data['recovery_downloaded']) ? PHS_Utils::pretty_date_html($tfa_data['recovery_downloaded']) : $this->_pt('N/A');
+    ?></div>
+    </div>
+    <?php
+    if ($can_manage_tfa) {
+        ?>
+    <div class="row mb-2">
+        <label class="col-sm-3 col-form-label"><?php echo $this->_pt('Recovery Codes'); ?></label>
+        <div class="col-sm-9">
+            <div class="row col-12 col-sm-12">
+                <a href="javascript:void(0);"
+                   class="btn btn-small btn-primary" onclick="document.getElementById('phs_user_edit_recovery_codes').style.display = (document.getElementById('phs_user_edit_recovery_codes').style.display === 'none' ? 'block' : 'none');"><?php echo $this->_pt('Show/Hide'); ?></a>
+            </div>
+            <div id="phs_user_edit_recovery_codes" class="col-12 col-sm-12" style="display: none;"><?php
+                    if (!$tfa_data
+                        || !($codes_arr = $accounts_tfa_model->get_recovery_codes($tfa_data) ?: [])) {
+                        ?><p><?php echo $this->_pt('N/A'); ?></p><?php
+                    } else {
+                        foreach ($codes_arr as $code) {
+                            ?><div class="col-6 col-sm-6"><pre class="text-center"><?php echo $code; ?></pre></div><?php
+                        }
+                    }
+        ?></div>
+        </div>
+    </div>
+
+    <div class="row mb-2">
+        <label class="col-sm-3 col-form-label"><?php echo $this->_pt('TFA Management'); ?></label>
+        <div class="col-sm-9">
+            <div class="row col-12 col-sm-12"><a href="javascript:void(0);" onclick="phs_user_edit_remove_tfa_setup()"
+                                                 class="btn btn-small btn-primary" ><?php echo $this->_pt('Remove TFA Setup'); ?></a></div>
+            <div id="phs_user_edit_remove_tfa_result" class="row col-sm-12 col-12" style="display: none;"></div>
+        </div>
+    </div>
+    <?php
+    }
+}
+?>
 </div>
 
 <div style="display: none;" id="account_roles_container">
@@ -280,9 +357,10 @@ function close_roles_dialogue()
 }
 function open_roles_dialogue()
 {
-    var container_obj = $("#account_roles_container");
-    if( !container_obj )
+    const container_obj = $("#account_roles_container");
+    if( !container_obj ) {
         return;
+    }
 
     container_obj.show();
 
@@ -299,9 +377,10 @@ function open_roles_dialogue()
 }
 function closing_roles_dialogue()
 {
-    var container_obj = $("#account_roles_container");
-    if( !container_obj )
+    const container_obj = $("#account_roles_container");
+    if( !container_obj ) {
         return;
+    }
 
     container_obj.hide();
 
@@ -309,19 +388,20 @@ function closing_roles_dialogue()
 }
 function update_selected_roles()
 {
-    var container_obj = $("#account_current_roles");
-    if( !container_obj )
+    const container_obj = $("#account_current_roles");
+    if( !container_obj ) {
         return;
+    }
 
-    var old_slug = false;
+    let old_slug = false;
 
-    var selected_roles = [];
+    const selected_roles = [];
     $("input:checked[name=account_roles_slugs\\[\\]").each(function(){
-        var role_title = $(this).data( 'roleTitle' );
+        let role_title = $(this).data('roleTitle');
         if( role_title && role_title.length )
         {
-            var plugin_slug = $(this).data( 'rolePlugin' );
-            var plugin_name = $(this).data( 'rolePluginName' );
+            let plugin_slug = $(this).data('rolePlugin');
+            const plugin_name = $(this).data('rolePluginName');
 
             if( !plugin_slug || !plugin_slug.length )
                 plugin_slug = "";
@@ -329,9 +409,10 @@ function update_selected_roles()
             if( plugin_name && plugin_name.length
              && old_slug !== plugin_slug )
             {
-                var prefix = " - ";
-                if( old_slug !== false )
+                let prefix = " - ";
+                if( old_slug !== false ) {
                     prefix = "<br/> - ";
+                }
 
                 role_title = prefix + "<strong>" + plugin_name + "</strong>: " + role_title;
 
@@ -342,10 +423,11 @@ function update_selected_roles()
         }
     });
 
-    if( selected_roles.length )
-        container_obj.html( selected_roles.join( ', ' ) + '.' );
-    else
-        container_obj.html( "<em><?php echo $this->_pte('No role assigned to this account.'); ?></em>" );
+    if( selected_roles.length ) {
+        container_obj.html(selected_roles.join(', ') + '.');
+    } else {
+        container_obj.html("<em><?php echo $this->_pte('No role assigned to this account.'); ?></em>");
+    }
 }
 
 update_selected_roles();
@@ -487,5 +569,66 @@ function update_selected_tenants()
 
 update_selected_tenants();
 </script>
-<?php } ?>
+<?php
+}
+if ($can_manage_tfa) {
+    ?>
+<script type="text/javascript">
+function phs_user_edit_remove_tfa_setup()
+{
+    if(!confirm("<?php echo $this->_pt('Are you sure you want to remove two-factor authentication setup for this account?'); ?>")) {
+        return;
+    }
+
+    const request1 = new Request("<?php echo PHS_Ajax::url(PHS_Action_Edit::class); ?>", {
+        method: "POST",
+        body: PHS_JSEN.create_form_data_from_object({ uid: "<?php echo $account_arr['id']; ?>", reset_tfa: 1 }),
+    });
+
+    show_submit_protection("<?php echo $this->_pt('Please wait...'); ?>");
+
+    fetch(request1)
+        .then((response) => response.json())
+        .then((data) => {
+
+            if(typeof data.response !== 'undefined'
+                && data.response
+                && typeof data.response.error !== 'undefined'
+                && data.response.error === 0) {
+                tfa_result_success("<?php echo $this->_pt('Two-factor authentication setup removed for this account.'); ?>");
+                return;
+            }
+
+            let message = "<?php echo $this->_pt('Error removing two-factor authentication setup for this account. Please try again.'); ?>";
+            if(typeof data.response !== 'undefined'
+                && data.response
+                && typeof data.response.message !== 'undefined'
+                && data.response.message.length > 0) {
+                message = data.response.message;
+            }
+
+            tfa_result_error(message);
+        })
+        .catch((error) => {
+            console.error("Error:", error);
+            tfa_result_error("<?php echo $this->_pt('Error removing two-factor authentication setup for this account. Please try again.'); ?>");
+        })
+        .finally(() => {
+            hide_submit_protection();
+        });
+}
+
+function tfa_result_success(message) {
+    const codes_container = document.getElementById('phs_user_edit_recovery_codes');
+    codes_container.innerHTML = "<p><?php echo $this->_pt('N/A'); ?></p>";
+
+    const result_container = document.getElementById('phs_user_edit_remove_tfa_result');
+    result_container.innerHTML = "<p style='color: green;'>" + message + "</p>";
+
+    result_container.style.display = 'block';
+}
+</script>
+<?php
+}
+?>
 </form>
