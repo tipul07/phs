@@ -627,6 +627,13 @@ function tfa_result_success(message) {
 
     result_container.style.display = 'block';
 }
+
+function tfa_result_error(message) {
+    const result_container = document.getElementById('phs_user_edit_remove_tfa_result');
+    result_container.innerHTML = "<p style='color: red;'>" + message + "</p>";
+    result_container.style.display = 'block';
+
+}
 </script>
 <?php
 }
