@@ -5,9 +5,13 @@ use phs\PHS_Scope;
 use phs\libraries\PHS_Action;
 use phs\libraries\PHS_Logger;
 use phs\plugins\phs_libs\PHS_Plugin_Phs_libs;
+use phs\system\core\attributes\PHS_Dependency;
 
 class Phs_Action_Clean_qrcodes_ag extends PHS_Action
 {
+    #[PHS_Dependency]
+    private ?PHS_Plugin_Phs_libs $_libs_plugin = null;
+
     public function allowed_scopes(): array
     {
         return [PHS_Scope::SCOPE_AGENT];
@@ -15,21 +19,14 @@ class Phs_Action_Clean_qrcodes_ag extends PHS_Action
 
     public function execute()
     {
-        /** @var PHS_Plugin_Phs_libs $libs_plugin */
-        if (!($libs_plugin = PHS_Plugin_Phs_libs::get_instance())) {
-            $this->set_error(self::ERR_DEPENDENCIES, $this->_pt('Error loading required resources.'));
-
-            return false;
-        }
-
-        if (!$libs_plugin->clean_qr_code_directory_bg()) {
+        if (!$this->_libs_plugin->clean_qr_code_directory_bg()) {
             $error_msg = 'Error cleaning QR code directory.';
-            if ($libs_plugin->has_error()) {
-                $error_msg .= ' '.$libs_plugin->get_simple_error_message();
+            if ($this->_libs_plugin->has_error()) {
+                $error_msg .= ' '.$this->_libs_plugin->get_simple_error_message();
             }
-            PHS_Logger::error($error_msg, $libs_plugin::LOG_QR_CODE);
+            PHS_Logger::error($error_msg, $this->_libs_plugin::LOG_QR_CODE);
         }
 
-        return PHS_Action::default_action_result();
+        return self::default_action_result();
     }
 }

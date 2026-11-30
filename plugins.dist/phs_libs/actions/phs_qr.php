@@ -6,10 +6,17 @@ use phs\PHS_Scope;
 use phs\libraries\PHS_Action;
 use phs\libraries\PHS_params;
 use phs\plugins\phs_libs\PHS_Plugin_Phs_libs;
+use phs\system\core\attributes\PHS_Dependency;
 use phs\plugins\phs_libs\libraries\Phs_qr_code;
 
 class PHS_Action_Qr extends PHS_Action
 {
+    #[PHS_Dependency]
+    private ?PHS_Plugin_Phs_libs $_libs_plugin = null;
+
+    #[PHS_Dependency]
+    private ?Phs_qr_code $_qr_code_lib = null;
+
     public function allowed_scopes(): array
     {
         return [PHS_Scope::SCOPE_WEB, PHS_Scope::SCOPE_AJAX];
@@ -17,17 +24,8 @@ class PHS_Action_Qr extends PHS_Action
 
     public function execute()
     {
-        $download = PHS_params::_g('download', PHS_params::T_INT);
-
-        /** @var PHS_Plugin_Phs_libs $libs_plugin */
-        if (!($libs_plugin = PHS_Plugin_Phs_libs::get_instance())
-            || !($libs_obj = Phs_qr_code::get_instance())) {
-            echo $this->_pt('Error loading required resources.');
-            exit;
-        }
-
-        if (!($details_arr = $libs_plugin->extract_qr_code_url_details())) {
-            echo $libs_plugin->get_simple_error_message($this->_pt('Error extracting QR code token.'));
+        if (!($details_arr = $this->_libs_plugin->extract_qr_code_url_details())) {
+            echo $this->_libs_plugin->get_simple_error_message($this->_pt('Error extracting QR code token.'));
             exit;
         }
 
@@ -45,17 +43,17 @@ class PHS_Action_Qr extends PHS_Action
         @header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
         @header('Pragma: public');
 
-        if (!($result = $libs_obj->render_url_to_output($details_arr['url'], $details_arr['qr_options']))) {
-            echo $libs_plugin->get_simple_error_message($this->_pt('Error rendering QR code.'));
+        if (!($result = $this->_qr_code_lib->render_url_to_output($details_arr['url'], $details_arr['qr_options']))) {
+            echo $this->_qr_code_lib->get_simple_error_message($this->_pt('Error rendering QR code.'));
             exit;
         }
 
         if (!empty($result['options']['qr_options']['output_type'])
-            && ($mimetype = $libs_obj->get_mimetype_by_output_type($result['options']['qr_options']['output_type']))) {
+            && ($mimetype = $this->_qr_code_lib->get_mimetype_by_output_type($result['options']['qr_options']['output_type']))) {
             @header('Content-Type: '.$mimetype);
         }
 
-        if (!empty($download)) {
+        if (PHS_params::_g('download', PHS_params::T_INT)) {
             @header('Content-Transfer-Encoding: binary');
             @header('Content-Disposition: attachment; filename="QRCode"');
         }
