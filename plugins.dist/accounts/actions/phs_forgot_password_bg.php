@@ -42,7 +42,7 @@ class PHS_Action_Forgot_password_bg extends PHS_Action
             = phs_email()
                 ?->force_language($lang)
                 ->to($account_arr['email'], $account_arr['nick'])
-                ->template('forgot', $accounts_plugin)
+                ->template('forgot_email', $accounts_plugin)
                 ->subject($this->_pt('Password reset link', $lang))
                 ->email_variables([
                     'nick'            => $account_arr['nick'],
