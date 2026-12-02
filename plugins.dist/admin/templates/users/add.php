@@ -301,9 +301,10 @@ function close_roles_dialogue() {
     PHS_JSEN.closeAjaxDialog( 'user_roles_' );
 }
 function open_roles_dialogue() {
-    var container_obj = $("#account_roles_container");
-    if( !container_obj )
+    const container_obj = $("#account_roles_container");
+    if( !container_obj ) {
         return;
+    }
 
     container_obj.show();
 
@@ -319,37 +320,41 @@ function open_roles_dialogue() {
     });
 }
 function closing_roles_dialogue() {
-    var container_obj = $("#account_roles_container");
-    if( !container_obj )
+    const container_obj = $("#account_roles_container");
+    if( !container_obj ) {
         return;
+    }
 
     container_obj.hide();
 
     update_selected_roles();
 }
 function update_selected_roles() {
-    var container_obj = $("#account_current_roles");
-    if( !container_obj )
+    const container_obj = $("#account_current_roles");
+    if( !container_obj ) {
         return;
+    }
 
-    var old_slug = false;
+    let old_slug = false;
 
-    var selected_roles = [];
+    const selected_roles = [];
     $("input:checked[name=account_roles_slugs\\[\\]").each(function(){
-        var role_title = $(this).data( 'roleTitle' );
+        let role_title = $(this).data( 'roleTitle' );
         if( role_title && role_title.length )
         {
-            var plugin_slug = $(this).data( 'rolePlugin' );
-            var plugin_name = $(this).data( 'rolePluginName' );
+            let plugin_slug = $(this).data( 'rolePlugin' );
+            const plugin_name = $(this).data( 'rolePluginName' );
 
-            if( !plugin_slug || !plugin_slug.length )
+            if( !plugin_slug || !plugin_slug.length ) {
                 plugin_slug = "";
+            }
 
             if( plugin_name && plugin_name.length
              && old_slug !== plugin_slug ) {
-                var prefix = " - ";
-                if( old_slug !== false )
+                let prefix = " - ";
+                if( old_slug !== false ) {
                     prefix = "<br/> - ";
+                }
 
                 role_title = prefix + "<strong>" + plugin_name + "</strong>: " + role_title;
 
@@ -360,10 +365,11 @@ function update_selected_roles() {
         }
     });
 
-    if( selected_roles.length )
-        container_obj.html( selected_roles.join( ', ' ) + '.' );
-    else
-        container_obj.html( "<em><?php echo $this->_pte('No role assigned to this account.'); ?></em>" );
+    if( selected_roles.length ) {
+        container_obj.html(selected_roles.join(', ') + '.');
+    } else {
+        container_obj.html("<em><?php echo $this->_pte('No role assigned to this account.'); ?></em>");
+    }
 }
 
 update_selected_roles();
@@ -378,9 +384,10 @@ function close_tenants_dialogue()
 }
 function open_tenants_dialogue()
 {
-    var container_obj = $("#account_tenants_container");
-    if( !container_obj )
+    const container_obj = $("#account_tenants_container");
+    if( !container_obj ) {
         return;
+    }
 
     container_obj.show();
 
@@ -397,9 +404,10 @@ function open_tenants_dialogue()
 }
 function closing_tenants_dialogue()
 {
-    var container_obj = $("#account_tenants_container");
-    if( !container_obj )
+    const container_obj = $("#account_tenants_container");
+    if( !container_obj ) {
         return;
+    }
 
     container_obj.hide();
 
@@ -407,27 +415,30 @@ function closing_tenants_dialogue()
 }
 function update_selected_tenants()
 {
-    var container_obj = $("#account_current_tenants");
-    if( !container_obj )
+    const container_obj = $("#account_current_tenants");
+    if( !container_obj ) {
         return;
+    }
 
-    var old_domain = false;
+    let old_domain = false;
 
-    var selected_tenants = [];
+    const selected_tenants = [];
     $("input:checked[name=account_tenants\\[\\]").each(function(){
-        var tenant_name = $(this).data( 'tenantName' );
+        let tenant_name = $(this).data( 'tenantName' );
         if( tenant_name && tenant_name.length )
         {
-            var tenant_domain = $(this).data( 'tenantDomain' );
+            let tenant_domain = $(this).data( 'tenantDomain' );
 
-            if( !tenant_domain || !tenant_domain.length )
+            if( !tenant_domain || !tenant_domain.length ) {
                 tenant_domain = "";
+            }
 
             if( old_domain !== tenant_domain )
             {
-                var prefix = " - ";
-                if( old_domain !== false )
+                let prefix = " - ";
+                if( old_domain !== false ) {
                     prefix = "<br/> - ";
+                }
 
                 tenant_name = prefix + "<strong>" + tenant_domain + "</strong>: " + tenant_name;
 
@@ -438,10 +449,11 @@ function update_selected_tenants()
         }
     });
 
-    if( selected_tenants.length )
-        container_obj.html( selected_tenants.join( ', ' ) + '.' );
-    else
-        container_obj.html( "<strong><?php echo $this->_pte('ALL TENANTS'); ?></strong>" );
+    if( selected_tenants.length ) {
+        container_obj.html(selected_tenants.join(', ') + '.');
+    } else {
+        container_obj.html("<strong><?php echo $this->_pte('ALL TENANTS'); ?></strong>");
+    }
 }
 
 update_selected_tenants();

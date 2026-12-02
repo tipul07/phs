@@ -231,7 +231,7 @@ if ($admin_plugin->can_admin_list_tfa()) {
         <div class="row mb-2">
             <label class="col-sm-3 col-form-label"><?php echo $this->_pt('TFA Management'); ?></label>
             <div class="col-sm-9">
-                <div class="row col-12 col-sm-12"><a href="javascript:void(0);" onclick="remove_tfa_setup()"
+                <div class="row col-12 col-sm-12"><a href="javascript:void(0);" onclick="phs_user_info_remove_tfa_setup()"
                        class="btn btn-small btn-primary" ><?php echo $this->_pt('Remove TFA Setup'); ?></a></div>
                 <div id="phs_user_info_remove_tfa_result" class="row col-sm-12 col-12" style="display: none;"></div>
             </div>
@@ -248,7 +248,7 @@ phs_refresh_input_skins();
 <?php
 if ($can_manage_tfa) {
     ?>
-function remove_tfa_setup()
+function phs_user_info_remove_tfa_setup()
 {
     if(!confirm("<?php echo $this->_pt('Are you sure you want to remove two-factor authentication setup for this account?'); ?>")) {
         return;

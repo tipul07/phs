@@ -6,6 +6,7 @@ use phs\libraries\PHS_Model;
 use phs\libraries\PHS_Logger;
 use phs\libraries\PHS_Params;
 use phs\plugins\mobileapi\PHS_Plugin_Mobileapi;
+use phs\plugins\accounts\models\PHS_Model_Accounts;
 
 class PHS_Model_Api_online extends PHS_Model
 {
@@ -1343,8 +1344,8 @@ class PHS_Model_Api_online extends PHS_Model
                 switch ($flag) {
                     case 'include_account_details':
 
-                        if (!($accounts_model = PHS::load_model('accounts', 'accounts'))
-                         || !($accounts_table = $accounts_model->get_flow_table_name())) {
+                        if (!($accounts_model = PHS_Model_Accounts::get_instance())
+                            || !($accounts_table = $accounts_model->get_flow_table_name())) {
                             continue 2;
                         }
 
@@ -1375,7 +1376,6 @@ class PHS_Model_Api_online extends PHS_Model
 
     public static function get_api_data_session_fields(): array
     {
-        /** @var PHS_Plugin_Mobileapi $mobileapi_plugin */
         if (!($mobileapi_plugin = PHS_Plugin_Mobileapi::get_instance())) {
             return [];
         }
@@ -1418,7 +1418,6 @@ class PHS_Model_Api_online extends PHS_Model
 
     public static function get_api_data_device_fields(): array
     {
-        /** @var PHS_Plugin_Mobileapi $mobileapi_plugin */
         if (!($mobileapi_plugin = PHS_Plugin_Mobileapi::get_instance())) {
             return [];
         }

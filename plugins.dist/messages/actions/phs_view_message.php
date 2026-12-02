@@ -51,7 +51,7 @@ class PHS_Action_View_message extends PHS_Action
 
         $user_message = null;
         if ($mid && !$muid
-        && ($top_message_arr = $messages_model->get_details($mid, $m_flow_params))) {
+            && ($top_message_arr = $messages_model->get_details($mid, $m_flow_params))) {
             $params_arr = [];
             $params_arr['order_by'] = ' (user_id = \''.$current_user['id'].'\') DESC, cdate DESC';
 
@@ -93,7 +93,7 @@ class PHS_Action_View_message extends PHS_Action
         }
 
         if (empty($message_arr['message']['thread_id'])
-         || !($thread_messages_arr = $messages_model->get_thread_messages_flow($message_arr['message']['thread_id'], $current_user['id']))) {
+            || !($thread_messages_arr = $messages_model->get_thread_messages_flow($message_arr['message']['thread_id'], $current_user['id']))) {
             $thread_messages_arr = [];
         }
 
@@ -102,7 +102,7 @@ class PHS_Action_View_message extends PHS_Action
         $roles_arr = $roles_model->get_all_roles() ?: [];
         $roles_units_arr = $roles_model->get_all_role_units() ?: [];
 
-        $data = [
+        return $this->quick_render_template('view_message', [
             'muid'        => $muid,
             'thread_arr'  => $thread_arr,
             'message_arr' => $message_arr,
@@ -118,8 +118,6 @@ class PHS_Action_View_message extends PHS_Action
             'accounts_model'  => $accounts_model,
             'roles_model'     => $roles_model,
             'messages_plugin' => $messages_plugin,
-        ];
-
-        return $this->quick_render_template('view_message', $data);
+        ]);
     }
 }

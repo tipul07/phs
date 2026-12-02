@@ -445,15 +445,15 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
          * Display JS errors
          * @param messages_arr Array of messages to be displayed
          * @param type String: "error", "warning" or "success"
-         * @param message_box_container String with container ID, container JQuery object
+         * @param message_box_container String with container ID, Vanilla HTML Element, container JQuery object
          */
         js_messages: function( messages_arr, type, message_box_container ) {
             if( typeof messages_arr === "undefined" || !messages_arr
-                || typeof messages_arr.length === "undefined" || !messages_arr.length ) {
+                || typeof messages_arr.length === "undefined" || messages_arr.length === 0 ) {
                 return;
             }
 
-            let message_box = false;
+            let message_box = null;
             if( typeof message_box_container === "undefined"
                 || message_box_container.length === 0 ) {
                 message_box = $("#phs_ajax_" + type + "_box");
@@ -465,17 +465,20 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
                 }
             }
 
-            if( message_box && message_box.length ) {
-                const find_result = message_box.find(".dismissible");
-                for(let i = 0; i < messages_arr.length; i++ ) {
-                    if( find_result.length ) {
-                        find_result.append("<p>" + messages_arr[i] + "</p>");
-                    } else {
-                        message_box.append("<p>" + messages_arr[i] + "</p>");
-                    }
-                }
-                message_box.show();
+            if(!message_box) {
+                return;
             }
+
+            const find_result = message_box.find(".dismissible");
+            for(let i = 0; i < messages_arr.length; i++ ) {
+                if( find_result.length ) {
+                    find_result.append("<p>" + messages_arr[i] + "</p>");
+                } else {
+                    message_box.append("<p>" + messages_arr[i] + "</p>");
+                }
+            }
+
+            message_box.show();
         },
 
         do_autocomplete: function( container, o ) {
@@ -1616,6 +1619,20 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
 
                 loading_dialog_obj.dialog( "open" );
             }
+        },
+
+        isjQueryObject: function(obj) {
+            return obj && typeof $ !== "undefined" && typeof obj === "object" && obj instanceof $;
+        },
+
+        getById: function(id) {
+            let obj = null;
+            if(!id || typeof id !== "string"
+                || !(obj = document.getElementById(id))) {
+                return null;
+            }
+
+            return obj;
         },
 
         keyPressHandler : function() {

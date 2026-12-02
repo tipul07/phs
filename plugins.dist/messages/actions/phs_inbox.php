@@ -3,10 +3,12 @@ namespace phs\plugins\messages\actions;
 
 use phs\PHS;
 use phs\libraries\PHS_Params;
+use phs\libraries\PHS_Instantiable;
 use phs\libraries\PHS_Notifications;
 use phs\libraries\PHS_Action_Generic_list;
 use phs\system\core\models\PHS_Model_Roles;
 use phs\plugins\messages\PHS_Plugin_Messages;
+use phs\system\core\attributes\PHS_Dependency;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
 use phs\plugins\messages\models\PHS_Model_Messages;
 
@@ -15,10 +17,15 @@ use phs\plugins\messages\models\PHS_Model_Messages;
  */
 class PHS_Action_Inbox extends PHS_Action_Generic_list
 {
+    protected null | string | PHS_Instantiable $_paginator_model_class = PHS_Model_Messages::class;
+
+    #[PHS_Dependency]
     private ?PHS_Model_Roles $_roles_model = null;
 
+    #[PHS_Dependency]
     private ?PHS_Model_Accounts $_accounts_model = null;
 
+    #[PHS_Dependency]
     private ?PHS_Plugin_Messages $_messages_plugin = null;
 
     /**
@@ -50,23 +57,19 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
 
         $current_user = PHS::user_logged_in();
 
-        $messages_plugin = $this->_messages_plugin;
-        $messages_model = $this->_paginator_model;
-        $accounts_model = $this->_accounts_model;
-
-        if (!($m_flow_params = $messages_model->fetch_default_flow_params(['table_name' => 'messages']))
-         || !($mu_flow_params = $messages_model->fetch_default_flow_params(['table_name' => 'messages_users']))
-         || !($mb_flow_params = $messages_model->fetch_default_flow_params(['table_name' => 'messages_body']))
-         || !($users_flow_params = $accounts_model->fetch_default_flow_params(['table_name' => 'users']))
-         || !($users_table_name = $accounts_model->get_flow_table_name($users_flow_params))
-         || !($mu_table_name = $messages_model->get_flow_table_name($mu_flow_params))
-         || !($m_table_name = $messages_model->get_flow_table_name($m_flow_params))) {
+        if (!($m_flow_params = $this->_paginator_model->fetch_default_flow_params(['table_name' => 'messages']))
+         || !($mu_flow_params = $this->_paginator_model->fetch_default_flow_params(['table_name' => 'messages_users']))
+         || !($mb_flow_params = $this->_paginator_model->fetch_default_flow_params(['table_name' => 'messages_body']))
+         || !($users_flow_params = $this->_accounts_model->fetch_default_flow_params(['table_name' => 'users']))
+         || !($users_table_name = $this->_accounts_model->get_flow_table_name($users_flow_params))
+         || !($mu_table_name = $this->_paginator_model->get_flow_table_name($mu_flow_params))
+         || !($m_table_name = $this->_paginator_model->get_flow_table_name($m_flow_params))) {
             $this->set_error(self::ERR_ACTION, $this->_pt('Couldn\'t load required functionality.'));
 
             return null;
         }
 
-        if (!can($messages_plugin::ROLEU_READ_MESSAGE)) {
+        if (!can($this->_messages_plugin::ROLEU_READ_MESSAGE)) {
             $this->set_error(self::ERR_ACTION, $this->_pt('You don\'t have rights to access this section.'));
 
             return null;
@@ -106,7 +109,7 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
             PHS_Notifications::add_error_notice($this->_pt('Message thread details not found in database.'));
         }
 
-        if (!can($messages_plugin::ROLEU_WRITE_MESSAGE)) {
+        if (!can($this->_messages_plugin::ROLEU_WRITE_MESSAGE)) {
             $bulk_actions = null;
         } else {
             $bulk_actions = [
@@ -209,7 +212,7 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
             ],
         ];
 
-        if (can($messages_plugin::ROLEU_WRITE_MESSAGE)) {
+        if (can($this->_messages_plugin::ROLEU_WRITE_MESSAGE)) {
             $columns_arr[0]['checkbox_record_index_key'] = [
                 'key'  => 'mu_id',
                 'type' => PHS_Params::T_INT,
@@ -217,7 +220,7 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
         }
 
         $return_arr = $this->default_paginator_params();
-        $return_arr['base_url'] = PHS::url(['p' => 'messages', 'a' => 'inbox']);
+        $return_arr['base_url'] = PHS::url(self::class);
         $return_arr['flow_parameters'] = $flow_params;
         $return_arr['bulk_actions'] = $bulk_actions;
         $return_arr['filters_arr'] = $filters_arr;
@@ -228,8 +231,6 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
 
     public function manage_action(array $action): null | bool | array
     {
-        $messages_plugin = $this->_messages_plugin;
-
         $action_result_params = $this->_paginator->default_action_params();
 
         if (empty($action['action'])) {
@@ -256,7 +257,7 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
                     return true;
                 }
 
-                if (!can($messages_plugin::ROLEU_WRITE_MESSAGE)) {
+                if (!can($this->_messages_plugin::ROLEU_WRITE_MESSAGE)) {
                     $this->set_error(self::ERR_ACTION, $this->_pt('You don\'t have rights to access this section.'));
 
                     return false;
@@ -315,7 +316,7 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
                     return true;
                 }
 
-                if (!can($messages_plugin::ROLEU_WRITE_MESSAGE)) {
+                if (!can($this->_messages_plugin::ROLEU_WRITE_MESSAGE)) {
                     $this->set_error(self::ERR_ACTION, $this->_pt('You don\'t have rights to access this section.'));
 
                     return false;
@@ -372,7 +373,7 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
                     return true;
                 }
 
-                if (!can($messages_plugin::ROLEU_WRITE_MESSAGE)) {
+                if (!can($this->_messages_plugin::ROLEU_WRITE_MESSAGE)) {
                     $this->set_error(self::ERR_ACTION, $this->_pt('You don\'t have rights to access this section.'));
 
                     return false;
@@ -439,26 +440,23 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
         }
 
         $current_user = PHS::user_logged_in();
-        $messages_model = $this->_paginator_model;
-        $accounts_model = $this->_accounts_model;
-        $roles_model = $this->_roles_model;
 
         switch ($params['record']['dest_type']) {
             default:
                 $destination_str = '['.$this->_pt('Unknown destination').']';
                 break;
 
-            case $messages_model::DEST_TYPE_USERS_IDS:
+            case $this->_paginator_model::DEST_TYPE_USERS_IDS:
                 $destination_str = 'IDs: '.$params['record']['dest_str'];
                 break;
 
-            case $messages_model::DEST_TYPE_USERS:
-            case $messages_model::DEST_TYPE_HANDLERS:
+            case $this->_paginator_model::DEST_TYPE_USERS:
+            case $this->_paginator_model::DEST_TYPE_HANDLERS:
                 $destination_str = $params['record']['dest_str'];
                 break;
 
-            case $messages_model::DEST_TYPE_LEVEL:
-                $user_levels = $accounts_model->get_levels_as_key_val();
+            case $this->_paginator_model::DEST_TYPE_LEVEL:
+                $user_levels = $this->_accounts_model->get_levels_as_key_val();
 
                 if (!empty($user_levels[$params['record']['dest_id']])) {
                     $destination_str = $user_levels[$params['record']['dest_id']];
@@ -467,9 +465,9 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
                 }
                 break;
 
-            case $messages_model::DEST_TYPE_ROLE:
+            case $this->_paginator_model::DEST_TYPE_ROLE:
 
-                $roles_arr = $roles_model->get_all_roles();
+                $roles_arr = $this->_roles_model->get_all_roles();
 
                 if (!empty($roles_arr[$params['record']['dest_id']])) {
                     $destination_str = $roles_arr[$params['record']['dest_id']]['name'];
@@ -478,9 +476,9 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
                 }
                 break;
 
-            case $messages_model::DEST_TYPE_ROLE_UNIT:
+            case $this->_paginator_model::DEST_TYPE_ROLE_UNIT:
 
-                $roles_units_arr = $roles_model->get_all_role_units();
+                $roles_units_arr = $this->_roles_model->get_all_role_units();
 
                 if (!empty($roles_units_arr[$params['record']['dest_id']])) {
                     $destination_str = $roles_units_arr[$params['record']['dest_id']]['name'];
@@ -491,9 +489,9 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
         }
 
         if ($current_user
-        && !empty($params['record']['user_id'])
-        && (int)$params['record']['user_id'] === (int)($current_user['id'] ?? 0)
-        && empty($params['record']['is_author'])) {
+            && !empty($params['record']['user_id'])
+            && (int)$params['record']['user_id'] === (int)($current_user['id'] ?? 0)
+            && empty($params['record']['is_author'])) {
             $destination_str = $this->_pt('You (%s)', $destination_str);
         }
 
@@ -524,7 +522,7 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
         ob_start();
         ?>
         <a href="<?php echo PHS::url(
-            ['p' => 'messages', 'a' => 'view_message'],
+            PHS_Action_View_message::class,
             ['muid' => $params['record']['mu_id'], 'back_page' => $this->_paginator->get_full_url()]); ?>"
         ><i class="fa fa-envelope action-icons" title="<?php echo $this->_pt('View thread'); ?>"></i></a>
         <a href="javascript:void(0)" onclick="phs_messages_list_delete( '<?php echo $params['record']['mu_id']; ?>' )"
@@ -615,20 +613,5 @@ class PHS_Action_Inbox extends PHS_Action_Generic_list
         <?php
 
             return ob_get_clean() ?: '';
-    }
-
-    protected function _load_dependencies(): bool
-    {
-        if ((!$this->_paginator_model && !($this->_paginator_model = PHS_Model_Messages::get_instance()))
-            || (!$this->_accounts_model && !($this->_accounts_model = PHS_Model_Accounts::get_instance()))
-            || (!$this->_roles_model && !($this->_roles_model = PHS_Model_Roles::get_instance()))
-            || (!$this->_messages_plugin && !($this->_messages_plugin = PHS_Plugin_Messages::get_instance()))
-        ) {
-            $this->set_error(self::ERR_DEPENDENCIES, $this->_pt('Error loading required resources.'));
-
-            return false;
-        }
-
-        return true;
     }
 }
