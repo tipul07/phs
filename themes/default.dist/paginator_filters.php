@@ -284,23 +284,27 @@ function clear_filter_value( obj_id, scalar_default_val, for_autocomplete )
         return;
     }
 
-    const obj = $("#" + obj_id);
+    const obj = document.getElementById(obj_id);
     if( !obj ) {
         return;
     }
 
-    const obj_type = obj.prop("type");
+    const obj_type = typeof obj.type !== "undefined" ? obj.type : "";
     if( obj_type !== "select-one" && obj_type !== "select-multiple" ) {
-        obj.val(scalar_default_val);
+        obj.value = scalar_default_val;
     } else {
         let default_val = "";
-        if( obj[0] && obj[0][0] ) {
+        if( obj_type !== "select-multiple"
+            && typeof obj[0] !== "undefined"
+            && typeof obj[0][0] !== "undefined" ) {
             default_val = obj[0][0].value;
         }
 
-        obj.val( default_val );
+        obj.value = default_val;
 
-        obj.trigger( "chosen:updated" );
+        if(obj.classList.contains("chosen-select")) {
+            $(obj).trigger( "chosen:updated" );
+        }
     }
 }
 function toggle_filters_inputs_and_text( filters_form_name )
@@ -317,23 +321,23 @@ function toggle_filters_inputs_and_text( filters_form_name )
 }
 function phs_filters_force_open( path_id, filters_form_name )
 {
-    const inputs_obj = $("#" + filters_form_name + "_inputs");
-    const text_obj = $("#" + filters_form_name + "_text");
-    const checkbox_obj = $("#" + path_id);
+    const inputs_obj = document.getElementById(filters_form_name + "_inputs");
+    const text_obj = document.getElementById(filters_form_name + "_text");
+    const checkbox_obj = document.getElementById(path_id);
 
     if( checkbox_obj ) {
-        checkbox_obj.prop("checked", true);
+        checkbox_obj.checked = true;
     }
     if( inputs_obj ) {
-        inputs_obj.show();
+        inputs_obj.style.display = "block";
     }
     if( text_obj ) {
-        text_obj.hide();
+        text_obj.style.display = "none";
     }
 }
 function phs_keep_filters_opened_tick( path_id )
 {
-    const checkbox_obj = $("#" + path_id);
+    const checkbox_obj = document.getElementById(path_id);
     if( !checkbox_obj ) {
         return false;
     }
@@ -344,7 +348,7 @@ function phs_keep_filters_opened_tick( path_id )
         opened_filters_obj = JSON.parse(ac_opened_filters);
     }
 
-    if( checkbox_obj.is( ":checked" ) ) {
+    if( checkbox_obj.checked ) {
         opened_filters_obj[path_id] = true;
     } else {
         if( typeof opened_filters_obj[path_id] !== "undefined" )
