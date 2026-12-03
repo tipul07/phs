@@ -659,7 +659,7 @@ class PHS_Model_Api_online extends PHS_Model
             return false;
         }
 
-        /** @var \phs\plugins\accounts\models\PHS_Model_Accounts $accounts_model */
+        /** @var PHS_Model_Accounts $accounts_model */
         if (!($accounts_model = PHS::load_model('accounts', 'accounts'))) {
             $this->set_error(self::ERR_FUNCTIONALITY, $this->_pt('Error loading accounts model.'));
 

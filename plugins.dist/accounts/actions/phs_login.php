@@ -59,6 +59,9 @@ class PHS_Action_Login extends PHS_Action
         if (PHS_Params::_g('expired_secs', PHS_Params::T_INT)) {
             PHS_Notifications::add_warning_notice($this->_pt('Your session expired. Please login again into your account.'));
         }
+        if (PHS_Params::_g('setup_not_required', PHS_Params::T_INT)) {
+            PHS_Notifications::add_warning_notice($this->_pt('Password setup not required. You can login into your account.'));
+        }
 
         if (!($accounts_plugin = PHS_Plugin_Accounts::get_instance())
             || !($tfa_model = PHS_Model_Accounts_tfa::get_instance())

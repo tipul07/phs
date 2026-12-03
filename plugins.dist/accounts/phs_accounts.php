@@ -637,11 +637,9 @@ class PHS_Plugin_Accounts extends PHS_Plugin
         return $onuser_arr;
     }
 
-    public function get_confirmation_params(int | array | PHS_Record_data $account_data, ?string $reason = null, ?array $params = null): ?array
+    public function get_confirmation_params(int | array | PHS_Record_data $account_data, ?string $reason = null, array $params = []): ?array
     {
         $this->reset_error();
-
-        $params ??= [];
 
         // 0 means it doesn't expire
         $params['link_expire_seconds'] = (int)($params['link_expire_seconds'] ?? 0);
