@@ -15,6 +15,7 @@ use phs\libraries\PHS_Record_data;
 use phs\system\core\models\PHS_Model_Roles;
 use phs\system\core\attributes\PHS_Dependency;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
+use phs\plugins\accounts\actions\PHS_Action_Activation;
 use phs\plugins\accounts\models\PHS_Model_Accounts_details;
 use phs\system\core\events\plugins\PHS_Event_Plugin_settings_saved;
 
@@ -772,7 +773,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
             return null;
         }
 
-        return PHS::url(['p' => 'accounts', 'a' => 'activation'], [self::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']]);
+        return PHS::url(PHS_Action_Activation::class, [self::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']]);
     }
 
     public function do_confirmation_reason(int | array | PHS_Record_data $account_data, string $reason): ?array

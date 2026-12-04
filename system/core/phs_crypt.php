@@ -289,11 +289,11 @@ class PHS_Crypt extends PHS_Language
             $uppercase_char = false;
             // 10% spacial char, 20% digit, 70% letter
             $dict_index = phs_random_int(0, 100);
-            if ($dict_index <= $spacial_chars_perc) {
+            if ($spacial_chars_perc && $dict_index <= $spacial_chars_perc) {
                 $current_dict = $special_chars_dict;
                 $dict_len = $special_chars_dict_len;
                 $special_chars++;
-            } elseif ($dict_index <= $spacial_chars_perc + $digits_chars_perc) {
+            } elseif ($digits_chars_perc && $dict_index <= $spacial_chars_perc + $digits_chars_perc) {
                 $current_dict = $digits_dict;
                 $dict_len = $digits_dict_len;
                 $digit_chars++;
@@ -315,7 +315,7 @@ class PHS_Crypt extends PHS_Language
         }
 
         // Add a special char if none was added already
-        if (!$special_chars) {
+        if ($spacial_chars_perc && !$special_chars) {
             $ch = substr($special_chars_dict, phs_random_int(0, $special_chars_dict_len - 1), 1);
             // 50% in front or in back of the result
             if (phs_random_int(0, 100) > 50) {
@@ -325,17 +325,19 @@ class PHS_Crypt extends PHS_Language
             }
         }
 
-        // Add a digit char if none was added already
-        while ($digit_chars < 2) {
-            $ch = substr($digits_dict, phs_random_int(0, $digits_dict_len - 1), 1);
-            // 50% in front or in back of the result
-            if (phs_random_int(0, 100) > 50) {
-                $ret .= $ch;
-            } else {
-                $ret = $ch.$ret;
-            }
+        if ($digits_chars_perc) {
+            // Add a digit char if none was added already
+            while ($digit_chars < 2) {
+                $ch = substr($digits_dict, phs_random_int(0, $digits_dict_len - 1), 1);
+                // 50% in front or in back of the result
+                if (phs_random_int(0, 100) > 50) {
+                    $ret .= $ch;
+                } else {
+                    $ret = $ch.$ret;
+                }
 
-            $digit_chars++;
+                $digit_chars++;
+            }
         }
 
         return $ret;
