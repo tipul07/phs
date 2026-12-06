@@ -5,6 +5,6 @@
     "description": "Handles all functionality related to user accounts.",
     "version": "1.7.1",
     "update_url": "",
-    "models": [ "accounts", "accounts_details", "accounts_tfa", "accounts_tenants", "accounts_tokens" ],
+    "models": [ "accounts", "accounts_details", "accounts_tfa", "accounts_tenants", "hash_tokens" ],
     "requires": []
 }

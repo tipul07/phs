@@ -1,6 +1,7 @@
 <?php
 namespace phs\plugins\accounts\models;
 
+use Exception;
 use phs\PHS_Crypt;
 use phs\libraries\PHS_Model;
 use phs\libraries\PHS_Record_data;
@@ -37,11 +38,13 @@ class PHS_Model_Hash_tokens extends PHS_Model
                || parse_db_date($token_arr['expires']) < time();
     }
 
-    public function generate_token(string $reason, int $account_id, int $expires_in_seconds = 0, string $public_key = ''): ?array
-    {
+    public function generate_token(
+        string $reason, int $account_id, null | string | array $extra_data = null,
+        int $expire_seconds = 0, string $public_key = '', int $usages = 1,
+    ): ?array {
         $this->reset_error();
 
-        if (!($token_arr = $this->generate_token_record($reason, $account_id, $expires_in_seconds, $public_key))) {
+        if (!($token_arr = $this->_generate_token_record($reason, $account_id, $extra_data, $expire_seconds, $public_key, $usages))) {
             $this->set_error_if_not_set(self::ERR_FUNCTIONALITY, $this->_pt('Error generating token record.'));
 
             return null;
@@ -49,11 +52,11 @@ class PHS_Model_Hash_tokens extends PHS_Model
 
         return [
             'token_record'  => $token_arr,
-            'encoded_token' => $this->encode_token_record($token_arr),
+            'encoded_token' => $this->get_encoded_token_record($token_arr),
         ];
     }
 
-    public function decode_token_string(string $token): ?array
+    public function decode_token_string(string $token, bool $use_token = true): ?array
     {
         $this->reset_error();
 
@@ -68,11 +71,36 @@ class PHS_Model_Hash_tokens extends PHS_Model
             return null;
         }
 
-        return null; // PHS_Crypt::quick_encode($token_arr['id'].':'.$hash);
+        $to_be_hashed = $token_arr['id'].':'.$token_arr['account_id'].':'.$token_arr['pub_key'].':'.($token_arr['extra_data'] ?? '');
+
+        try {
+            $hash = @hash(self::_HASH_ALGO, $to_be_hashed, false);
+        } catch (Exception) {
+            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Couldn\'t compare token string.'));
+
+            return null;
+        }
+
+        if (!hash_equals($hash, $token_hash)) {
+            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid token string.'));
+
+            return null;
+        }
+
+        if ($use_token) {
+            $this->use_token_record($token_arr);
+        }
+
+        return [
+            'token_record' => $token_arr,
+            'extra_data'   => $this->_decode_extra_data($token_arr['extra_data']),
+        ];
     }
 
-    public function encode_token_record(int | array | PHS_Record_data $token): ?string
+    public function get_encoded_token_record(int | array | PHS_Record_data $token): ?string
     {
+        $this->reset_error();
+
         if (!$token
             || !($token_arr = $this->data_to_array($token, ['table_name' => 'phs_hash_tokens']))
             || $this->is_expired($token_arr)) {
@@ -81,7 +109,15 @@ class PHS_Model_Hash_tokens extends PHS_Model
             return null;
         }
 
-        $hash = @hash(self::_HASH_ALGO, $token_arr['id'].':'.$token_arr['account_id'], ':'.$token_arr['pub_key'], false);
+        $to_be_hashed = $token_arr['id'].':'.$token_arr['account_id'].':'.$token_arr['pub_key'].':'.($token_arr['extra_data'] ?? '');
+
+        try {
+            $hash = @hash(self::_HASH_ALGO, $to_be_hashed, false);
+        } catch (Exception) {
+            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Error encoding token record.'));
+
+            return null;
+        }
 
         return PHS_Crypt::quick_encode($token_arr['id'].':'.$hash);
     }
@@ -102,46 +138,9 @@ class PHS_Model_Hash_tokens extends PHS_Model
             $this->hard_delete($token_arr);
         } elseif (!($token_arr = $this->edit($token_arr, [
             'table_name' => 'phs_hash_tokens',
-            'fields'     => ['usages' => ['raw_field' => true, 'value' => 'usages + '.$times]],
+            'fields'     => ['usages' => ['raw_field' => true, 'value' => 'usages - '.$times]],
         ]))) {
             $this->set_error_if_not_set(self::ERR_FUNCTIONALITY, $this->_pt('Error updating token record.'));
-
-            return null;
-        }
-
-        return $token_arr;
-    }
-
-    public function generate_token_record(string $reason, int $account_id, int $expires_in_seconds = 0, string $public_key = '', int $usages = 1): ?array
-    {
-        $this->reset_error();
-
-        if (!$reason) {
-            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid parameters.'));
-
-            return null;
-        }
-
-        if (!($pub_key = $public_key ?: $this->generate_public_key())) {
-            $this->set_error(self::ERR_FUNCTIONALITY, $this->_pt('Couldn\'t generate public key.'));
-
-            return null;
-        }
-
-        $cdate = date(self::DATETIME_DB);
-
-        $token_arr = $this->fetch_default_flow_params(['table_name' => 'phs_hash_tokens']);
-        $token_arr['fields'] = [
-            'account_id' => $account_id,
-            'reason'     => $reason,
-            'pub_key'    => $pub_key,
-            'usages'     => $usages,
-            'expires'    => $expires_in_seconds ? date(self::DATETIME_DB, time() + $expires_in_seconds) : null,
-            'cdate'      => $cdate,
-        ];
-
-        if (!($token_arr = $this->insert($token_arr))) {
-            $this->set_error_if_not_set(self::ERR_FUNCTIONALITY, $this->_pt('Couldn\'t save token in database.'));
 
             return null;
         }
@@ -184,12 +183,15 @@ class PHS_Model_Hash_tokens extends PHS_Model
                         'length'   => 255,
                         'nullable' => true,
                     ],
+                    'extra_data' => [
+                        'type' => self::FTYPE_TEXT,
+                    ],
                     'usages' => [
                         'type' => self::FTYPE_INT,
                     ],
                     'expires' => [
                         'type'  => self::FTYPE_DATETIME,
-                        'index' => false,
+                        'index' => true,
                     ],
                     'cdate' => [
                         'type' => self::FTYPE_DATETIME,
@@ -199,5 +201,105 @@ class PHS_Model_Hash_tokens extends PHS_Model
         }
 
         return $return_arr;
+    }
+
+    private function _generate_token_record(
+        string $reason, int $account_id, null | string | array $extra_data = null,
+        int $expire_seconds = 0, string $public_key = '', int $usages = 1,
+    ): ?array {
+        $this->reset_error();
+
+        if (!$reason) {
+            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid parameters.'));
+
+            return null;
+        }
+
+        if (!($pub_key = $public_key ?: $this->generate_public_key())) {
+            $this->set_error(self::ERR_FUNCTIONALITY, $this->_pt('Couldn\'t generate public key.'));
+
+            return null;
+        }
+
+        $cdate = date(self::DATETIME_DB);
+
+        $token_arr = $this->fetch_default_flow_params(['table_name' => 'phs_hash_tokens']);
+        $token_arr['fields'] = [
+            'account_id' => $account_id,
+            'reason'     => $reason,
+            'pub_key'    => $pub_key,
+            'extra_data' => $this->_encode_extra_data($extra_data),
+            'usages'     => $usages,
+            'expires'    => $expire_seconds ? date(self::DATETIME_DB, time() + $expire_seconds) : null,
+            'cdate'      => $cdate,
+        ];
+
+        if (!($token_arr = $this->insert($token_arr))) {
+            $this->set_error_if_not_set(self::ERR_FUNCTIONALITY, $this->_pt('Couldn\'t save token in database.'));
+
+            return null;
+        }
+
+        return $token_arr;
+    }
+
+    private function _decode_extra_data(?string $extra_data): ?array
+    {
+        $this->reset_error();
+
+        if (!$extra_data) {
+            return null;
+        }
+
+        if (!($extra_data = PHS_Crypt::quick_decode($extra_data))) {
+            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Couldn\'t decode extra data.'));
+
+            return null;
+        }
+
+        try {
+            if (!($extra_data_arr = @json_decode($extra_data, true, flags: JSON_THROW_ON_ERROR))) {
+                $this->set_error(self::ERR_PARAMETERS, $this->_pt('Couldn\'t decode extra data.'));
+
+                return null;
+            }
+
+            return $extra_data_arr;
+        } catch (Exception) {
+            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Couldn\'t decode extra data.'));
+
+            return null;
+        }
+    }
+
+    private function _encode_extra_data(null | string | array $extra_data): ?string
+    {
+        $this->reset_error();
+
+        if ($extra_data === null) {
+            return null;
+        }
+
+        $data_str = null;
+        try {
+            if (is_string($extra_data)) {
+                if (!($extra_data = @json_decode($extra_data, true, flags: JSON_THROW_ON_ERROR))
+                   || !($extra_data_str = @json_encode($extra_data, JSON_THROW_ON_ERROR))) {
+                    $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid JSON string.'));
+
+                    return null;
+                }
+
+                $data_str = $extra_data_str;
+            } else {
+                $data_str = @json_encode($extra_data, JSON_THROW_ON_ERROR) ?: null;
+            }
+        } catch (Exception) {
+            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Couldn\'t encode extra data.'));
+
+            return null;
+        }
+
+        return $data_str ? PHS_Crypt::quick_encode($data_str) : null;
     }
 }
