@@ -245,9 +245,7 @@ class PHS_Crypt extends PHS_Language
 
     public static function generate_random_string(int $len = 128, ?array $params = null): string
     {
-        if (empty($params)) {
-            $params = [];
-        }
+        $params ??= [];
 
         if (empty($params['percents']) || !is_array($params['percents'])) {
             $params['percents'] = ['spacial_chars' => 10, 'digits_chars' => 20, 'normal_chars' => 70, ];
