@@ -5,10 +5,12 @@ use phs\PHS;
 use phs\libraries\PHS_Hooks;
 use phs\libraries\PHS_Roles;
 use phs\libraries\PHS_Utils;
+use phs\plugins\accounts\actions\PHS_Action_Login;
+use phs\plugins\accounts\actions\PHS_Action_Forgot;
+use phs\plugins\accounts\actions\PHS_Action_Register;
 use phs\plugins\accounts_3rd\PHS_Plugin_Accounts_3rd;
 
 $trd_party_login_buffer = '';
-/** @var PHS_Plugin_Accounts_3rd $trd_party_plugin */
 if (($trd_party_plugin = PHS_Plugin_Accounts_3rd::get_instance())
     && $trd_party_plugin->plugin_active()
     && ($hook_args = PHS::trigger_hooks($trd_party_plugin::H_ACCOUNTS_3RD_LOGIN_BUFFER, PHS_Hooks::default_buffer_hook_args()))
@@ -21,8 +23,7 @@ $no_nickname_only_email = $this->view_var('no_nickname_only_email') ?: false;
 $back_page = $this->view_var('back_page') ?: '';
 ?>
 <div class="login_container">
-    <form id="login_form" name="login_form" method="post"
-          action="<?php echo PHS::url(['p' => 'accounts', 'a' => 'login']); ?>">
+    <form id="login_form" name="login_form" method="post" action="<?php echo PHS::url(PHS_Action_Login::class); ?>">
         <input type="hidden" name="foobar" value="1" />
         <?php
         if (!empty($back_page)) {
@@ -71,12 +72,12 @@ $back_page = $this->view_var('back_page') ?: '';
         </div>
 
         <div class="login_form_actions">
-            <a class="forgot_pass" href="<?php echo PHS::url(['p' => 'accounts', 'a' => 'forgot']); ?>"><?php echo $this->_pt('Forgot password'); ?></a>
+            <a class="forgot_pass" href="<?php echo PHS::url(PHS_Action_Forgot::class); ?>"><?php echo $this->_pt('Forgot password'); ?></a>
             <?php
 if (can(PHS_Roles::ROLEU_REGISTER)) {
     ?>
                 <span class="separator">|</span>
-                <a class="register_acc" href="<?php echo PHS::url(['p' => 'accounts', 'a' => 'register']); ?>"><?php echo $this->_pt('Register an account'); ?></a>
+                <a class="register_acc" href="<?php echo PHS::url(PHS_Action_Register::class); ?>"><?php echo $this->_pt('Register an account'); ?></a>
                 <?php
 }
 ?>

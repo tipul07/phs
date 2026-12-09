@@ -4,7 +4,6 @@ namespace phs\plugins\accounts\actions;
 use phs\PHS;
 use phs\PHS_Scope;
 use phs\PHS_Bg_jobs;
-use phs\libraries\PHS_Hooks;
 use phs\libraries\PHS_Action;
 use phs\libraries\PHS_Params;
 use phs\libraries\PHS_Notifications;
@@ -46,9 +45,6 @@ class PHS_Action_Edit_profile extends PHS_Action
 
         PHS::page_settings('page_title', $this->_pt('Edit Profile'));
 
-        /** @var PHS_Plugin_Accounts $accounts_plugin */
-        /** @var PHS_Model_Accounts $accounts_model */
-        /** @var PHS_Model_Accounts_details $accounts_details_model */
         if (!($accounts_plugin = PHS_Plugin_Accounts::get_instance())
             || !($accounts_model = PHS_Model_Accounts::get_instance())
             || !($accounts_details_model = PHS_Model_Accounts_details::get_instance())) {
@@ -70,7 +66,7 @@ class PHS_Action_Edit_profile extends PHS_Action
                 $args['reason'] = $reason;
             }
 
-            return action_redirect(['p' => 'accounts', 'a' => 'login'], $args);
+            return action_redirect(PHS_Action_Login::class, $args);
         }
 
         if (!($plugin_settings = $this->get_plugin_settings())) {
@@ -121,13 +117,13 @@ class PHS_Action_Edit_profile extends PHS_Action
         }
 
         if (!empty($verify_email)
-         && $accounts_model->needs_email_verification($current_user)) {
+            && $accounts_model->needs_email_verification($current_user)) {
             if (!PHS_Bg_jobs::run(['p' => 'accounts', 'a' => 'verify_email_bg', 'c' => 'index_bg'], ['uid' => $current_user['id']])) {
                 PHS_Notifications::add_error_notice($this->_pt('Couldn\'t send verification email. Please try again.'));
             } else {
                 PHS_Notifications::add_success_notice($this->_pt('Verification email sent... Please follow the steps in email to acknowledge your email address.'));
 
-                return action_redirect(['p' => 'accounts', 'a' => 'edit_profile'], ['verification_email_sent' => 1]);
+                return action_redirect(self::class, ['verification_email_sent' => 1]);
             }
         }
 
@@ -165,17 +161,16 @@ class PHS_Action_Edit_profile extends PHS_Action
             if ($accounts_model->edit($current_user, $edit_params_arr)) {
                 PHS_Notifications::add_success_notice($this->_pt('Changes saved...'));
 
-                return action_redirect(['p' => 'accounts', 'a' => 'edit_profile'], ['changes_saved' => 1]);
+                return action_redirect(self::class, ['changes_saved' => 1]);
             }
 
-            if ($accounts_model->has_error()) {
-                PHS_Notifications::add_error_notice($accounts_model->get_error_message());
-            } else {
-                PHS_Notifications::add_error_notice($this->_pt('Error saving details to database. Please try again.'));
-            }
+            PHS_Notifications::add_error_notice(
+                $accounts_model->get_simple_error_message(
+                    $this->_pt('Error saving details to database. Please try again.')),
+            );
         }
 
-        $data = [
+        return $this->quick_render_template('edit_profile', [
             'nick'                   => $current_user['nick'],
             'email'                  => $email,
             'title'                  => $title,
@@ -187,8 +182,6 @@ class PHS_Action_Edit_profile extends PHS_Action
             'email_verified'         => empty($email_needs_verification),
             'verify_email_link'      => $verify_email_link,
             'no_nickname_only_email' => $plugin_settings['no_nickname_only_email'],
-        ];
-
-        return $this->quick_render_template('edit_profile', $data);
+        ]);
     }
 }

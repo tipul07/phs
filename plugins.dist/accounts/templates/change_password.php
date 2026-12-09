@@ -2,26 +2,23 @@
 /** @var \phs\system\core\views\PHS_View $this */
 
 use phs\PHS;
-use phs\libraries\PHS_Utils;
+use phs\plugins\accounts\actions\PHS_Action_Edit_profile;
+use phs\plugins\accounts\actions\PHS_Action_Change_password;
 
 if (!($current_user = PHS::user_logged_in())) {
     $current_user = false;
 }
 
-if (!($accounts_settings = $this->view_var('accounts_settings'))) {
-    $accounts_settings = [];
-}
-
-if (!($no_nickname_only_email = $this->view_var('no_nickname_only_email'))) {
-    $no_nickname_only_email = false;
-}
+$accounts_settings = $this->view_var('accounts_settings') ?: [];
+$no_nickname_only_email = (bool)$this->view_var('no_nickname_only_email');
 if (!($url_extra_args = $this->view_var('url_extra_args'))
- || !is_array($url_extra_args)) {
+    || !is_array($url_extra_args)) {
     $url_extra_args = false;
 }
 ?>
 <div style="max-width:1000px;margin: 0 auto;">
-    <form id="change_password_form" name="change_password_form" action="<?php echo PHS::url(['p' => 'accounts', 'a' => 'change_password'], $url_extra_args); ?>" method="post">
+    <form id="change_password_form" name="change_password_form" method='post'
+          action="<?php echo PHS::url(PHS_Action_Change_password::class, $url_extra_args); ?>">
         <input type="hidden" name="foobar" value="1" />
 
         <div class="form_container responsive">
@@ -33,28 +30,28 @@ if (!($url_extra_args = $this->view_var('url_extra_args'))
             <?php
             if (!empty($current_user)) {
                 ?>
-                <fieldset class="form-group">
-                    <label for="nick"><?php echo empty($no_nickname_only_email) ? $this->_pt('Username') : $this->_pt('Email'); ?></label>
-                    <div class="lineform_line">
+                <div class="mb-2 row">
+                    <label for="nick" class="col-sm-2 col-form-label"><?php echo empty($no_nickname_only_email) ? $this->_pt('Username') : $this->_pt('Email'); ?></label>
+                    <div class="col-sm-10">
                     <?php echo form_str($this->view_var('nick')); ?>
                     </div>
-                </fieldset>
+                </div>
 
-                <fieldset class="form-group">
-                    <label for="pass"><?php echo $this->_pt('Current Password'); ?></label>
-                    <div class="lineform_line">
+                <div class="mb-2 row">
+                    <label for="pass" class="col-sm-2 col-form-label"><?php echo $this->_pt('Current Password'); ?></label>
+                    <div class="col-sm-10">
                     <input type="password" id="pass" name="pass" class="form-control" value="<?php echo form_str($this->view_var('pass')); ?>" required="required" />
                     </div>
-                </fieldset>
+                </div>
                 <?php
             }
 ?>
 
-            <fieldset class="form-group">
-                <label for="pass1"><?php echo $this->_pt('New Password'); ?></label>
-                <div class="lineform_line">
-                <input type="password" id="pass1" name="pass1" class="form-control" value="<?php echo form_str($this->view_var('pass1')); ?>" required="required" /><br/>
-                <small><?php
+            <div class="mb-2 row">
+                <label for="pass1" class="col-sm-2 col-form-label"><?php echo $this->_pt('New Password'); ?></label>
+                <div class="col-sm-10"><input type="password" id="pass1" name="pass1" class="form-control"
+                                              value="<?php echo form_str($this->view_var('pass1')); ?>" required="required" />
+                <div class="form-text"><?php
 
     echo $this->_pt('Password should be at least %s characters.', $this->view_var('min_password_length'));
 
@@ -76,27 +73,33 @@ if (!empty($accounts_settings['password_regexp_explanation'])) {
     }
 }
 
-?></small>
+?></div>
                 </div>
-            </fieldset>
+            </div>
 
-            <fieldset class="form-group">
-                <label for="pass2"><?php echo $this->_pt('Confirm Password'); ?></label>
-                <div class="lineform_line">
-                <input type="password" id="pass2" name="pass2" class="form-control" value="<?php echo form_str($this->view_var('pass2')); ?>" required="required" />
+            <div class="mb-2 row">
+                <label for="pass2" class="col-sm-2 col-form-label"><?php echo $this->_pt('Confirm Password'); ?></label>
+                <div class="col-sm-10"><input type="password" id="pass2" name="pass2" class="form-control"
+                                              value="<?php echo form_str($this->view_var('pass2')); ?>" required="required" />
                 </div>
-            </fieldset>
+            </div>
 
-            <fieldset>
-                <input type="submit" id="do_submit" name="do_submit" class="btn btn-primary submit-protection ignore_hidden_required" value="<?php echo $this->_pte('Change password'); ?>" />
-            </fieldset>
+            <div class="mb-2 row">
+                <div>
+                <input type="submit" id="do_submit" name="do_submit"
+                       class="btn btn-primary submit-protection ignore_hidden_required"
+                       value="<?php echo $this->_pte('Change password'); ?>" />
+                </div>
+            </div>
 
             <?php
 if (!empty($current_user)) {
     ?>
-                    <fieldset>
-                        <a href="<?php echo PHS::url(['p' => 'accounts', 'a' => 'edit_profile']); ?>"><?php echo $this->_pt('Edit Profile'); ?></a>
-                    </fieldset>
+                <div class='mb-2 row'>
+                    <div>
+                        <a href="<?php echo PHS::url(PHS_Action_Edit_profile::class); ?>"><?php echo $this->_pt('Edit Profile'); ?></a>
+                    </div>
+                </div>
                     <?php
 }
 ?>

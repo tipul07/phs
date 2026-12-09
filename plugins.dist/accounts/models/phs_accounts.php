@@ -17,6 +17,7 @@ use phs\system\core\models\PHS_Model_Roles;
 use phs\plugins\accounts\PHS_Plugin_Accounts;
 use phs\system\core\attributes\PHS_Dependency;
 use phs\plugins\accounts\actions\PHS_Action_Registration_email_bg;
+use phs\plugins\accounts\actions\PHS_Action_Registration_confirmation_bg;
 use phs\system\core\events\accounts\PHS_Event_Accounts_generate_password;
 use phs\system\core\events\accounts\PHS_Event_Accounts_registration_roles;
 use phs\system\core\events\accounts\PHS_Event_Accounts_password_encryption;
@@ -1291,7 +1292,7 @@ class PHS_Model_Accounts extends PHS_Model
             return false;
         }
 
-        if (!PHS_Bg_jobs::run(['p' => 'accounts', 'a' => 'registration_confirmation_bg', 'c' => 'index_bg'], ['uid' => $account_arr['id']])) {
+        if (!PHS_Bg_jobs::run(PHS_Action_Registration_confirmation_bg::class, ['uid' => $account_arr['id']])) {
             $this->copy_or_set_static_error(self::ERR_EMAIL, $this->_pt('Error sending confirmation email. Please try again.'));
 
             return false;

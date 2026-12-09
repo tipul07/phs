@@ -2,22 +2,18 @@
 /** @var \phs\system\core\views\PHS_View $this */
 
 use phs\PHS;
-use phs\libraries\PHS_Utils;
+use phs\plugins\accounts\actions\PHS_Action_Setup_password;
 
-if (!($accounts_settings = $this->view_var('accounts_settings'))) {
-    $accounts_settings = [];
-}
+$accounts_settings = $this->view_var('accounts_settings') ?: [];
 
-if (!($no_nickname_only_email = $this->view_var('no_nickname_only_email'))) {
-    $no_nickname_only_email = false;
-}
+$no_nickname_only_email = $this->view_var('no_nickname_only_email') ?: false;
 if (!($url_extra_args = $this->view_var('url_extra_args'))
- || !is_array($url_extra_args)) {
+    || !is_array($url_extra_args)) {
     $url_extra_args = [];
 }
 ?>
 <form id="setup_password_form" name="setup_password_form" method="post"
-      action="<?php echo PHS::url(['p' => 'accounts', 'a' => 'setup_password'], $url_extra_args); ?>">
+      action="<?php echo PHS::url(PHS_Action_Setup_password::class, $url_extra_args); ?>">
 <input type="hidden" name="foobar" value="1" />
 
 <div class="form_container">

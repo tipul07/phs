@@ -58,7 +58,7 @@ class PHS_Action_Setup_password extends PHS_Action
             $confirmation_param = '';
         }
 
-        if (empty($confirmation_param)
+        if (!$confirmation_param
             || !($confirmation_parts = $this->_accounts_plugin->decode_confirmation_param($confirmation_param))
             || empty($confirmation_parts['account_data']) || empty($confirmation_parts['reason'])
             || $confirmation_parts['reason'] !== $this->_accounts_plugin::CONF_REASON_PASS_SETUP
@@ -110,8 +110,9 @@ class PHS_Action_Setup_password extends PHS_Action
         }
 
         $url_extra_args = [];
-        if (($confirmation_parts = $this->_accounts_plugin->get_confirmation_params($account_arr, $this->_accounts_plugin::CONF_REASON_PASS_SETUP, ['link_expire_seconds' => 3600]))
-         && !empty($confirmation_parts['confirmation_param']) && !empty($confirmation_parts['pub_key'])) {
+        if (($confirmation_parts = $this->_accounts_plugin->get_confirmation_params(
+            $account_arr, $this->_accounts_plugin::CONF_REASON_PASS_SETUP, ['link_expire_seconds' => 3600]))
+            && !empty($confirmation_parts['confirmation_param'])) {
             $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']];
         } elseif (!empty($confirmation_param)) {
             $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $confirmation_param];

@@ -78,9 +78,9 @@ class PHS_Action_Activation extends PHS_Action
                 $redirect_to_url = $confirmation_result['redirect_url'];
             } elseif ($confirmation_parts['reason'] === $this->_accounts_plugin::CONF_REASON_ACTIVATION
                       || !PHS::user_logged_in()) {
-                $redirect_to_url = PHS::url(['p' => 'accounts', 'a' => 'login'], $url_params);
+                $redirect_to_url = PHS::url(PHS_Action_Login::class, $url_params);
             } else {
-                $redirect_to_url = PHS::url(['p' => 'accounts', 'a' => 'edit_profile'], $url_params);
+                $redirect_to_url = PHS::url(PHS_Action_Edit_profile::class, $url_params);
             }
 
             return action_redirect($redirect_to_url);

@@ -2,7 +2,7 @@
 /** @var \phs\system\core\views\PHS_View $this */
 
 use phs\PHS;
-use phs\libraries\PHS_Hooks;
+use phs\plugins\accounts\actions\PHS_Action_Login;
 
 ?>
 <div style="max-width:800px;margin: 0 auto;">
@@ -14,9 +14,8 @@ use phs\libraries\PHS_Hooks;
         </section>
 
         <fieldset>
-            <a href="<?php echo PHS::url(['p' => 'accounts', 'a' => 'login'], ['nick' => $this->view_var('nick')]); ?>"><?php echo $this->_pt('Go to login page'); ?></a>
+            <a href="<?php echo PHS::url(PHS_Action_Login::class, ['nick' => $this->view_var('nick')]); ?>"><?php echo $this->_pt('Go to login page'); ?></a>
         </fieldset>
 
     </div>
 </div>
-<div class="clearfix"></div>

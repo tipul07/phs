@@ -3,6 +3,7 @@
 
 use phs\PHS;
 use phs\libraries\PHS_Utils;
+use phs\plugins\accounts\actions\tfa\PHS_Action_Verify;
 
 /** @var \phs\plugins\phs_libs\PHS_Plugin_Phs_libs $libs_plugin */
 /** @var \phs\plugins\accounts\PHS_Plugin_Accounts $accounts_plugin */
@@ -30,7 +31,7 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
 
     <div id="code_verification_section">
         <form id="tfa_check" name="tfa_check" method="post"
-              action="<?php echo PHS::url(['p' => 'accounts', 'a' => 'verify', 'ad' => 'tfa']); ?>">
+              action="<?php echo PHS::url(PHS_Action_Verify::class)?>">
             <input type="hidden" name="foobar" value="1" />
             <?php
             if (!empty($back_page)) {
@@ -38,13 +39,13 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
             }
 ?>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <p><?php echo $this->_pt('In order to access your account, please open Google Authenticator on you device and provide the code in the input below.'); ?></p>
                 </div>
             </div>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <label for="tfa_code" class="col-sm-2 col-form-label"><?php echo $this->_pt('Verification Code'); ?></label>
                 <div class="col-sm-10">
                     <input type="text" id="tfa_code" name="tfa_code" autocomplete="tfa_code" class="form-control"
@@ -55,7 +56,7 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
             <?php
 if ($device_session_length) {
     ?>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="remember_device" name="remember_device"
@@ -72,7 +73,7 @@ if ($device_session_length) {
 }
 ?>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <input type="submit" id="do_submit" name="do_submit"
                            class="btn btn-primary submit-protection ignore_hidden_required"
@@ -83,12 +84,12 @@ if ($device_session_length) {
     </div>
 
     <div id="recovery_button_section">
-        <div class="form-group row">
+        <div class="mb-2 row">
             <div class="col-sm-12">
                 <p><?php echo $this->_pt('In case you lost your device or you don\'t have access to Google Authenticator, you can use one of your recovery codes below.'); ?></p>
             </div>
         </div>
-        <div class="form-group row">
+        <div class="mb-2 row">
             <div class="col-sm-12">
                 <input type="button" id="do_download_codes" name="do_download_codes"
                        onclick="start_recovery_check()" class="btn btn-primary"
@@ -99,7 +100,7 @@ if ($device_session_length) {
 
     <div id="recovery_section" style="display:none;">
         <form id="tfa_recovery_check" name="tfa_recovery_check" method="post"
-              action="<?php echo PHS::url(['p' => 'accounts', 'a' => 'verify', 'ad' => 'tfa']); ?>">
+              action="<?php echo PHS::url(PHS_Action_Verify::class)?>">
             <input type="hidden" name="foobar" value="1" />
             <?php
 if (!empty($back_page)) {
@@ -107,13 +108,13 @@ if (!empty($back_page)) {
 }
 ?>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <p><?php echo $this->_pt('In order to download your recovery codes, please provide a two factor authentication verification code first.'); ?></p>
                 </div>
             </div>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <label for="tfa_recovery_code" class="col-sm-2 col-form-label"><?php echo $this->_pt('Recovery Code'); ?></label>
                 <div class="col-sm-10">
                     <input type="text" id="tfa_recovery_code" name="tfa_code" autocomplete="tfa_recovery_code" class="form-control"
@@ -124,7 +125,7 @@ if (!empty($back_page)) {
             <?php
 if ($device_session_length) {
     ?>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="remember_device" name="remember_device"
@@ -141,7 +142,7 @@ if ($device_session_length) {
 }
 ?>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <input type="submit" id="do_check_recovery" name="do_check_recovery"
                            class="btn btn-primary submit-protection ignore_hidden_required"
@@ -149,7 +150,7 @@ if ($device_session_length) {
                 </div>
             </div>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <input type="button" id="do_cancel_recovery" name="do_cancel_recovery"
                            onclick="cancel_recovery_check()" class="btn btn-warning"
@@ -161,16 +162,16 @@ if ($device_session_length) {
 
 </div>
 <script>
-    function start_recovery_check()
-    {
-        $("#code_verification_section").hide();
-        $("#recovery_button_section").hide();
-        $("#recovery_section").show();
-    }
-    function cancel_recovery_check()
-    {
-        $("#code_verification_section").show();
-        $("#recovery_button_section").show();
-        $("#recovery_section").hide();
-    }
+function start_recovery_check()
+{
+    $("#code_verification_section").hide();
+    $("#recovery_button_section").hide();
+    $("#recovery_section").show();
+}
+function cancel_recovery_check()
+{
+    $("#code_verification_section").show();
+    $("#recovery_button_section").show();
+    $("#recovery_section").hide();
+}
 </script>

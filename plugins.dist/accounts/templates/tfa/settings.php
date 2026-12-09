@@ -2,6 +2,8 @@
 /** @var \phs\system\core\views\PHS_View $this */
 
 use phs\PHS;
+use phs\plugins\accounts\actions\tfa\PHS_Action_Setup;
+use phs\plugins\accounts\actions\tfa\PHS_Action_Settings;
 
 /** @var \phs\plugins\phs_libs\PHS_Plugin_Phs_libs $libs_plugin */
 /** @var \phs\plugins\accounts\PHS_Plugin_Accounts $accounts_plugin */
@@ -37,7 +39,7 @@ if (!($tfa_arr = $this->view_var('tfa_data'))) {
 
         <div class="form-group row">
             <div class="col-sm-12">
-                <a href="<?php echo PHS::url(['p' => 'accounts', 'ad' => 'tfa', 'a' => 'setup']); ?>"
+                <a href="<?php echo PHS::url(PHS_Action_Setup::class); ?>"
                    class="btn btn-primary"><?php echo $this->_pte('Setup Two Factor Authentication'); ?></a>
             </div>
         </div>
@@ -49,7 +51,7 @@ if (!empty($tfa_arr)
     && ($recovery_codes = $tfa_model->get_recovery_codes($tfa_arr))) {
     ?>
         <form id="tfa_settings_download" name="tfa_settings_download" method="post"
-              action="<?php echo PHS::url(['p' => 'accounts', 'a' => 'settings', 'ad' => 'tfa']); ?>">
+              action="<?php echo PHS::url(PHS_Action_Settings::class); ?>">
             <input type="hidden" name="foobar" value="1" />
             <div id="download_button_section">
                 <div class="form-group row">

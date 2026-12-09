@@ -2,6 +2,7 @@
 /** @var \phs\system\core\views\PHS_View $this */
 
 use phs\PHS;
+use phs\plugins\accounts\actions\PHS_Action_Login;
 
 ?>
 <div style="max-width:800px;margin: 0 auto;">
@@ -12,7 +13,7 @@ use phs\PHS;
             <h3><?php echo $this->_pt('Confirmation action failed'); ?></h3>
         </section>
 
-        <fieldset>
+        <div class="row mb-2">
             <?php
             if (!($nick = $this->view_var('nick'))) {
                 $nick = $this->_pt('there');
@@ -20,11 +21,11 @@ use phs\PHS;
 ?>
             <p><?php echo $this->_pt('Hello %s.', '<strong>'.$nick.'</strong>'); ?></p>
             <p><?php echo $this->_pt('Action required for confirmation failed. This might happen because confirmation link expired. Please try again.'); ?></p>
-        </fieldset>
+        </div>
 
-        <fieldset>
-            <a href="<?php echo PHS::url(['p' => 'accounts', 'a' => 'login'], ['nick' => $this->view_var('nick')]); ?>"><?php echo $this->_pt('Go to login page'); ?></a>
-        </fieldset>
+        <div class="row mb-2">
+            <a href="<?php echo PHS::url(PHS_Action_Login::class, ['nick' => $this->view_var('nick')]); ?>"><?php echo $this->_pt('Go to login page'); ?></a>
+        </div>
 
     </div>
 </div>

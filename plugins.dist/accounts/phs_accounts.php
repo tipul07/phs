@@ -14,9 +14,13 @@ use phs\libraries\PHS_Plugin;
 use phs\libraries\PHS_Record_data;
 use phs\system\core\models\PHS_Model_Roles;
 use phs\system\core\attributes\PHS_Dependency;
+use phs\system\core\models\PHS_Model_Hash_tokens;
+use phs\system\core\actions\PHS_Action_Contact_us;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
 use phs\plugins\accounts\actions\PHS_Action_Activation;
+use phs\plugins\accounts\actions\PHS_Action_Setup_password;
 use phs\plugins\accounts\models\PHS_Model_Accounts_details;
+use phs\plugins\accounts\actions\PHS_Action_Change_password;
 use phs\system\core\events\plugins\PHS_Event_Plugin_settings_saved;
 
 class PHS_Plugin_Accounts extends PHS_Plugin
@@ -48,6 +52,9 @@ class PHS_Plugin_Accounts extends PHS_Plugin
 
     #[PHS_Dependency]
     private ?PHS_Model_Accounts_details $_accounts_details_model = null;
+
+    #[PHS_Dependency]
+    private ?PHS_Model_Hash_tokens $_hash_tokens_model = null;
 
     protected static array $PASSWORD_POLICY_ARR = [
         self::PASS_POLICY_MANDATORY => 'Password is mandatory',
@@ -638,12 +645,14 @@ class PHS_Plugin_Accounts extends PHS_Plugin
         return $onuser_arr;
     }
 
-    public function get_confirmation_params(int | array | PHS_Record_data $account_data, ?string $reason = null, array $params = []): ?array
-    {
+    public function get_confirmation_params(
+        int | array | PHS_Record_data $account_data, ?string $reason = null, array $params = [],
+    ): ?array {
         $this->reset_error();
 
         // 0 means it doesn't expire
         $params['link_expire_seconds'] = (int)($params['link_expire_seconds'] ?? 0);
+        $params['usages'] = (int)($params['usages'] ?? 5);
 
         if ($reason === null) {
             $reason = self::CONF_REASON_ACTIVATION;
@@ -662,26 +671,17 @@ class PHS_Plugin_Accounts extends PHS_Plugin
             return null;
         }
 
-        $link_expire_seconds = 0;
-        if (!empty($params['link_expire_seconds'])) {
-            $link_expire_seconds = time() + $params['link_expire_seconds'];
-        }
-
-        $pub_key = str_replace('.', '', microtime(true));
-
-        if (!($encoded_part = PHS_Crypt::quick_encode(
-            $account_arr['id'].'::'.$reason.'::'.$link_expire_seconds.'::'
-            .md5($account_arr['nick'].':'.$pub_key.':'.$account_arr['email'])))
-        ) {
-            $this->set_error(self::ERR_CONFIRMATION, $this->_pt('Error obtaining confirmation parameter. Please try again.'));
+        if (!($token_data = $this->_hash_tokens_model->generate_token(
+            $reason, $account_arr['id'], expire_seconds: $params['link_expire_seconds'], usages: $params['usages'],
+        ))) {
+            $this->set_error(self::ERR_CONFIRMATION,
+                $this->_pt('Error obtaining confirmation parameter. Please try again.'));
 
             return null;
         }
 
         return [
-            'expiration_time'    => $link_expire_seconds,
-            'confirmation_param' => $encoded_part.'::'.$pub_key,
-            'pub_key'            => $pub_key,
+            'confirmation_param' => $token_data['encoded_token'],
             'account_data'       => $account_arr,
         ];
     }
@@ -690,34 +690,17 @@ class PHS_Plugin_Accounts extends PHS_Plugin
     {
         $this->reset_error();
 
-        if (empty($param_str)
-         || @strpos($param_str, '::') === false
-         || !($parts_arr = explode('::', $param_str, 2))
-         || empty($parts_arr[0]) || empty($parts_arr[1])) {
-            $this->set_error(self::ERR_CONFIRMATION, $this->_pt('Confirmation parameter is invalid or expired.'));
-
-            return null;
-        }
-
-        $crypted_data = $parts_arr[0];
-        $pub_key = $parts_arr[1];
-
-        if (!($decrypted_data = PHS_Crypt::quick_decode($crypted_data))
-         || !($decrypted_parts = explode('::', $decrypted_data, 4))
-         || empty($decrypted_parts[0]) || empty($decrypted_parts[1]) || !isset($decrypted_parts[2]) || empty($decrypted_parts[3])
-         || !($account_id = (int)$decrypted_parts[0])
-         || !$this->valid_confirmation_reason($decrypted_parts[1])
-         || (($link_expire_seconds = (int)$decrypted_parts[2]) && $link_expire_seconds < time())
-         || !($account_arr = $this->_accounts_model->get_details($account_id))
-         || $decrypted_parts[3] !== md5($account_arr['nick'].':'.$pub_key.':'.$account_arr['email'])) {
+        if (!$param_str
+           || !($token_data = $this->_hash_tokens_model->decode_token_string($param_str))
+           || empty($token_data['token_record']['account_id'])
+           || !($account_arr = $this->_accounts_model->get_details($token_data['encoded_token']['account_id']))) {
             $this->set_error(self::ERR_CONFIRMATION, $this->_pt('Confirmation parameter is invalid or expired.'));
 
             return null;
         }
 
         return [
-            'reason'       => $decrypted_parts[1],
-            'pub_key'      => $pub_key,
+            'reason'       => $token_data['token_record']['reason'] ?? null,
             'account_data' => $account_arr,
         ];
     }
@@ -766,8 +749,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
         }
 
         if (!($confirmation_parts = $this->get_confirmation_params($account_data, $reason, $params))
-            || empty($confirmation_parts['confirmation_param'])
-            || empty($confirmation_parts['pub_key'])) {
+            || empty($confirmation_parts['confirmation_param'])) {
             $this->set_error_if_not_set(self::ERR_CONFIRMATION, $this->_pt('Couldn\'t obtain confirmation parameters.'));
 
             return null;
@@ -786,7 +768,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
             return null;
         }
 
-        if (empty($account_data)
+        if (!$account_data
             || !($account_arr = $this->_accounts_model->data_to_array($account_data))) {
             $this->set_error(self::ERR_CONFIRMATION, $this->_pt('Unknown account.'));
 
@@ -831,28 +813,26 @@ class PHS_Plugin_Accounts extends PHS_Plugin
                 }
 
                 if (!($confirmation_parts = $this->get_confirmation_params($account_arr, self::CONF_REASON_FORGOT, ['link_expire_seconds' => 3600]))
-                    || empty($confirmation_parts['confirmation_param'])
-                    || empty($confirmation_parts['pub_key'])) {
+                    || empty($confirmation_parts['confirmation_param'])) {
                     $this->set_error_if_not_set(self::ERR_CONFIRMATION, $this->_pt('Couldn\'t obtain change password page parameters. Please try again.'));
 
                     return null;
                 }
 
-                $redirect_url = PHS::url(['p' => 'accounts', 'a' => 'change_password'], [self::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']]);
+                $redirect_url = PHS::url(PHS_Action_Change_password::class, [self::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']]);
                 break;
 
             case self::CONF_REASON_PASS_SETUP:
                 if (!$this->_accounts_model->must_setup_password($account_arr)) {
                     $redirect_args = ['setup_not_required' => 1];
                 } elseif (!($confirmation_parts = $this->get_confirmation_params($account_arr, self::CONF_REASON_PASS_SETUP, ['link_expire_seconds' => 3600]))
-                          || empty($confirmation_parts['confirmation_param'])
-                          || empty($confirmation_parts['pub_key'])) {
+                          || empty($confirmation_parts['confirmation_param'])) {
                     $redirect_args = ['request_args' => 1];
                 } else {
                     $redirect_args = [self::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']];
                 }
 
-                $redirect_url = PHS::url(['p' => 'accounts', 'a' => 'setup_password'], $redirect_args);
+                $redirect_url = PHS::url(PHS_Action_Setup_password::class, $redirect_args);
                 break;
         }
 
@@ -1596,7 +1576,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
                 ->subject($this->_pt('Account Password Setup', $lang))
                 ->email_variables([
                     'nick'            => $account_arr['nick'],
-                    'contact_us_link' => PHS::url(['a' => 'contact_us']),
+                    'contact_us_link' => PHS::url(PHS_Action_Contact_us::class),
                     'setup_link'      => $this->get_confirmation_link($account_arr, self::CONF_REASON_PASS_SETUP),
                 ]);
 
@@ -1606,6 +1586,8 @@ class PHS_Plugin_Accounts extends PHS_Plugin
                 self::ERR_FUNCTIONALITY,
                 $this->_pt('Error sending confirmation email to %s.', $account_arr['email']),
             );
+
+            PHS_Logger::error('Error sending password setup email for account #'.$account_arr['id'].'.', self::LOG_SECURITY);
 
             return false;
         }
