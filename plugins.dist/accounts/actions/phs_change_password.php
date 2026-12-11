@@ -152,17 +152,8 @@ class PHS_Action_Change_password extends PHS_Action
         }
 
         $url_extra_args = [];
-        if ($forgot_account_arr) {
-            if (($new_data = $this->_accounts_plugin->get_confirmation_params(
-                $forgot_account_arr, $this->_accounts_plugin::CONF_REASON_FORGOT, ['link_expire_seconds' => 3600]))
-                && !empty($new_data['confirmation_param'])) {
-                $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $new_data['confirmation_param']];
-                if (!empty($incoming_data['token_data'])) {
-                    $this->_hash_tokens_model->consume_token_record($incoming_data['token_data']);
-                }
-            } elseif ($incoming_param) {
-                $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $incoming_param];
-            }
+        if ($forgot_account_arr && $incoming_param) {
+            $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $incoming_param];
         }
 
         return $this->quick_render_template('change_password', [

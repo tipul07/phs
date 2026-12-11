@@ -41,12 +41,12 @@ class PHS_Action_Activation extends PHS_Action
     {
         PHS::page_settings('page_title', $this->_pt('Account Activation'));
 
-        if (!is_string(($confirmation_param = (PHS_Params::_gp($this->_accounts_plugin::PARAM_CONFIRMATION, PHS_Params::T_NOHTML) ?: '')))) {
-            $confirmation_param = '';
+        if (!is_string(($incoming_param = (PHS_Params::_gp($this->_accounts_plugin::PARAM_CONFIRMATION, PHS_Params::T_NOHTML) ?: '')))) {
+            $incoming_param = '';
         }
 
-        if (!$confirmation_param
-            || !($confirmation_parts = $this->_accounts_plugin->decode_confirmation_param($confirmation_param))) {
+        if (!$incoming_param
+            || !($incoming_data = $this->_accounts_plugin->decode_confirmation_param($incoming_param))) {
             PHS_Notifications::add_error_notice(
                 $this->_accounts_plugin->get_simple_error_message(
                     $this->_pt('Couldn\'t interpret confirmation parameter. Please try again.')),
@@ -57,31 +57,31 @@ class PHS_Action_Activation extends PHS_Action
         $this->_accounts_plugin->reset_error();
 
         $will_send_email_confirmation = false;
-        if (!empty($confirmation_parts['reason'])
-            && !empty($confirmation_parts['account_data'])
-            && $confirmation_parts['reason'] === $this->_accounts_plugin::CONF_REASON_ACTIVATION
-            && $this->_accounts_model->needs_activation($confirmation_parts['account_data'])
-            && $this->_accounts_model->needs_confirmation_email($confirmation_parts['account_data'])) {
+        if (!empty($incoming_data['reason'])
+            && !empty($incoming_data['account_data'])
+            && $incoming_data['reason'] === $this->_accounts_plugin::CONF_REASON_ACTIVATION
+            && $this->_accounts_model->needs_activation($incoming_data['account_data'])
+            && $this->_accounts_model->needs_confirmation_email($incoming_data['account_data'])) {
             $will_send_email_confirmation = true;
         }
 
-        if (!empty($confirmation_parts['account_data'])
-            && !empty($confirmation_parts['reason'])
+        if (!empty($incoming_data['account_data'])
+            && !empty($incoming_data['reason'])
             && !PHS_Notifications::have_notifications_errors()
             && ($confirmation_result = $this->_accounts_plugin->do_confirmation_reason(
-                $confirmation_parts['account_data'], $confirmation_parts['reason'], $confirmation_parts['token_data'] ?? null,
+                $incoming_data['account_data'], $incoming_data['reason'], $incoming_param,
             ))) {
             PHS_Notifications::add_success_notice($this->_pt('Action Confirmed...'));
 
             $url_params = [];
-            $url_params['reason'] = $confirmation_parts['reason'];
+            $url_params['reason'] = $incoming_data['reason'];
             if (!empty($will_send_email_confirmation)) {
                 $url_params['confirmation_email'] = 1;
             }
 
             if (!empty($confirmation_result['redirect_url'])) {
                 $redirect_to_url = $confirmation_result['redirect_url'];
-            } elseif ($confirmation_parts['reason'] === $this->_accounts_plugin::CONF_REASON_ACTIVATION
+            } elseif ($incoming_data['reason'] === $this->_accounts_plugin::CONF_REASON_ACTIVATION
                       || !PHS::user_logged_in()) {
                 $redirect_to_url = PHS::url(PHS_Action_Login::class, $url_params);
             } else {
@@ -96,7 +96,7 @@ class PHS_Action_Activation extends PHS_Action
         }
 
         return $this->quick_render_template('activation', [
-            'nick'                         => $confirmation_parts['account_data']['nick'] ?? '',
+            'nick'                         => $incoming_data['account_data']['nick'] ?? '',
             'will_send_email_confirmation' => $will_send_email_confirmation,
         ]);
     }

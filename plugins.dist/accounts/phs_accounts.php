@@ -752,7 +752,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
     }
 
     public function do_confirmation_reason(
-        int | array | PHS_Record_data $account_data, string $reason, null | int | array | PHS_Record_data $token_data = null,
+        int | array | PHS_Record_data $account_data, string $reason, ?string $incoming_param = null,
     ): ?array {
         $this->reset_error();
 
@@ -806,32 +806,18 @@ class PHS_Plugin_Accounts extends PHS_Plugin
                     return null;
                 }
 
-                if (!($confirmation_parts = $this->get_confirmation_params($account_arr, self::CONF_REASON_FORGOT, ['link_expire_seconds' => 3600]))
-                    || empty($confirmation_parts['confirmation_param'])) {
-                    $this->set_error_if_not_set(self::ERR_CONFIRMATION, $this->_pt('Couldn\'t obtain change password page parameters. Please try again.'));
-
-                    return null;
-                }
-
-                $redirect_url = PHS::url(PHS_Action_Change_password::class, [self::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']]);
+                $redirect_url = PHS::url(PHS_Action_Change_password::class, [self::PARAM_CONFIRMATION => $incoming_param ?: '']);
                 break;
 
             case self::CONF_REASON_PASS_SETUP:
                 if (!$this->_accounts_model->must_setup_password($account_arr)) {
                     $redirect_args = ['setup_not_required' => 1];
-                } elseif (!($confirmation_parts = $this->get_confirmation_params($account_arr, self::CONF_REASON_PASS_SETUP, ['link_expire_seconds' => 3600]))
-                          || empty($confirmation_parts['confirmation_param'])) {
-                    $redirect_args = ['request_args' => 1];
                 } else {
-                    $redirect_args = [self::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']];
+                    $redirect_args = [self::PARAM_CONFIRMATION => $incoming_param ?: ''];
                 }
 
                 $redirect_url = PHS::url(PHS_Action_Setup_password::class, $redirect_args);
                 break;
-        }
-
-        if ($token_data) {
-            $this->_hash_tokens_model->consume_token_record($token_data);
         }
 
         return [
