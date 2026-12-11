@@ -116,9 +116,9 @@ class PHS_Action_Edit_profile extends PHS_Action
             PHS_Notifications::add_success_notice($this->_pt('Verification email sent... Please follow the steps in email to acknowledge your email address.'));
         }
 
-        if (!empty($verify_email)
+        if ($verify_email
             && $accounts_model->needs_email_verification($current_user)) {
-            if (!PHS_Bg_jobs::run(['p' => 'accounts', 'a' => 'verify_email_bg', 'c' => 'index_bg'], ['uid' => $current_user['id']])) {
+            if (!PHS_Bg_jobs::run(PHS_Action_Verify_email_bg::class, ['uid' => $current_user['id']])) {
                 PHS_Notifications::add_error_notice($this->_pt('Couldn\'t send verification email. Please try again.'));
             } else {
                 PHS_Notifications::add_success_notice($this->_pt('Verification email sent... Please follow the steps in email to acknowledge your email address.'));

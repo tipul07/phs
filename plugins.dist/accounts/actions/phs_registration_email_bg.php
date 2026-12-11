@@ -8,6 +8,7 @@ use phs\libraries\PHS_Action;
 use phs\libraries\PHS_Logger;
 use phs\plugins\accounts\PHS_Plugin_Accounts;
 use phs\system\core\attributes\PHS_Dependency;
+use phs\system\core\actions\PHS_Action_Contact_us;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
 use phs\plugins\accounts\controllers\PHS_Controller_Index_bg;
 
@@ -59,13 +60,13 @@ class PHS_Action_Registration_email_bg extends PHS_Action
                     'nick'            => $account_arr['nick'],
                     'pass_generated'  => $account_arr['pass_generated'],
                     'activation_link' => $this->_accounts_plugin->get_confirmation_link($account_arr, $this->_accounts_plugin::CONF_REASON_ACTIVATION),
-                    'contact_us_link' => PHS::url(['a' => 'contact_us']),
-                    'login_link'      => PHS::url(['p' => 'accounts', 'a' => 'login'], ['nick' => $account_arr['nick']]),
+                    'contact_us_link' => PHS::url(PHS_Action_Contact_us::class),
+                    'login_link'      => PHS::url(PHS_Action_Login::class, ['nick' => $account_arr['nick']]),
                 ]);
 
         if (!$email_obj?->send()) {
             PHS_Logger::error(
-                'Error sending registration email: '.$email_obj?->get_simple_error_message() ?? 'Unknown error.',
+                'Error sending registration email: '.$email_obj?->get_simple_error_message('Unknown error.'),
                 PHS_Logger::TYPE_DEBUG,
             );
         }

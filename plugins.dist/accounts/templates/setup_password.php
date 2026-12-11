@@ -22,18 +22,18 @@ if (!($url_extra_args = $this->view_var('url_extra_args'))
         <h3><?php echo $this->_pt('Password Setup'); ?></h3>
     </section>
 
-    <div class="form-group row">
+    <div class="mb-2 row">
         <div class="col-sm-12 text-center">
         <?php echo $this->_pt('You are setting up a password for account %s.', $this->view_var('nick')); ?>
         </div>
     </div>
 
-    <div class="form-group row">
+    <div class="mb-2 row">
         <label for="pass1" class="col-sm-2 col-form-label"><?php echo $this->_pt('Password'); ?></label>
         <div class="col-sm-10">
         <input type="password" id="pass1" name="pass1" class="form-control" required="required"
                value="<?php echo form_str($this->view_var('pass1')); ?>" /><br/>
-        <small><?php
+        <div class="form-text"><?php
 
 echo $this->_pt('Password should be at least %s characters.', $this->view_var('min_password_length'));
 
@@ -55,11 +55,11 @@ if (!empty($accounts_settings['password_regexp_explanation'])) {
     }
 }
 
-?></small>
+?></div>
         </div>
     </div>
 
-    <div class="form-group row">
+    <div class="mb-2 row">
         <label for="pass2" class="col-sm-2 col-form-label"><?php echo $this->_pt('Confirm Password'); ?></label>
         <div class="col-sm-10">
         <input type="password" id="pass2" name="pass2" class="form-control" required="required"
@@ -67,9 +67,11 @@ if (!empty($accounts_settings['password_regexp_explanation'])) {
         </div>
     </div>
 
-    <div class="form-group row">
+    <div class="mb-2 row">
+        <div>
         <input type="submit" id="do_submit" name="do_submit" class="btn btn-primary submit-protection ignore_hidden_required"
                value="<?php echo $this->_pte('Set password'); ?>" />
+        </div>
     </div>
 
 </div>

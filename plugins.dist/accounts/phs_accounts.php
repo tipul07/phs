@@ -693,7 +693,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
         if (!$param_str
            || !($token_data = $this->_hash_tokens_model->decode_token_string($param_str))
            || empty($token_data['token_record']['account_id'])
-           || !($account_arr = $this->_accounts_model->get_details($token_data['encoded_token']['account_id']))) {
+           || !($account_arr = $this->_accounts_model->get_details($token_data['token_record']['account_id']))) {
             $this->set_error(self::ERR_CONFIRMATION, $this->_pt('Confirmation parameter is invalid or expired.'));
 
             return null;
@@ -701,13 +701,11 @@ class PHS_Plugin_Accounts extends PHS_Plugin
 
         return [
             'reason'       => $token_data['token_record']['reason'] ?? null,
+            'token_data'   => $token_data['token_record'] ?? null,
             'account_data' => $account_arr,
         ];
     }
 
-    /**
-     * @return array
-     */
     public function confirmation_reasons(): array
     {
         // key-value pair of reson name and success message...
@@ -719,19 +717,14 @@ class PHS_Plugin_Accounts extends PHS_Plugin
         ];
     }
 
-    /**
-     * @param string $reason
-     *
-     * @return false|string
-     */
-    public function valid_confirmation_reason($reason)
+    public function valid_confirmation_reason(string $reason): ?string
     {
-        if (empty($reason)
-         || !($reasons_arr = $this->confirmation_reasons()) || empty($reasons_arr[$reason])) {
+        if (!$reason
+            || !($reasons_arr = $this->confirmation_reasons())) {
             return false;
         }
 
-        return $reasons_arr[$reason];
+        return $reasons_arr[$reason] ?? null;
     }
 
     public function get_confirmation_link(int | array | PHS_Record_data $account_data, ?string $reason = null, array $params = []): ?string
@@ -758,8 +751,9 @@ class PHS_Plugin_Accounts extends PHS_Plugin
         return PHS::url(PHS_Action_Activation::class, [self::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']]);
     }
 
-    public function do_confirmation_reason(int | array | PHS_Record_data $account_data, string $reason): ?array
-    {
+    public function do_confirmation_reason(
+        int | array | PHS_Record_data $account_data, string $reason, null | int | array | PHS_Record_data $token_data = null,
+    ): ?array {
         $this->reset_error();
 
         if (!$this->valid_confirmation_reason($reason)) {
@@ -775,7 +769,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
             return null;
         }
 
-        $redirect_url = false;
+        $redirect_url = null;
 
         switch ($reason) {
             default:
@@ -834,6 +828,10 @@ class PHS_Plugin_Accounts extends PHS_Plugin
 
                 $redirect_url = PHS::url(PHS_Action_Setup_password::class, $redirect_args);
                 break;
+        }
+
+        if ($token_data) {
+            $this->_hash_tokens_model->consume_token_record($token_data);
         }
 
         return [

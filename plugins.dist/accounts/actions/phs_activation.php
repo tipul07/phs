@@ -41,9 +41,12 @@ class PHS_Action_Activation extends PHS_Action
     {
         PHS::page_settings('page_title', $this->_pt('Account Activation'));
 
-        $confirmation_param = PHS_Params::_gp($this->_accounts_plugin::PARAM_CONFIRMATION, PHS_Params::T_NOHTML) ?: '';
+        if (!is_string(($confirmation_param = (PHS_Params::_gp($this->_accounts_plugin::PARAM_CONFIRMATION, PHS_Params::T_NOHTML) ?: '')))) {
+            $confirmation_param = '';
+        }
 
-        if (!($confirmation_parts = $this->_accounts_plugin->decode_confirmation_param($confirmation_param))) {
+        if (!$confirmation_param
+            || !($confirmation_parts = $this->_accounts_plugin->decode_confirmation_param($confirmation_param))) {
             PHS_Notifications::add_error_notice(
                 $this->_accounts_plugin->get_simple_error_message(
                     $this->_pt('Couldn\'t interpret confirmation parameter. Please try again.')),
@@ -65,7 +68,9 @@ class PHS_Action_Activation extends PHS_Action
         if (!empty($confirmation_parts['account_data'])
             && !empty($confirmation_parts['reason'])
             && !PHS_Notifications::have_notifications_errors()
-            && ($confirmation_result = $this->_accounts_plugin->do_confirmation_reason($confirmation_parts['account_data'], $confirmation_parts['reason']))) {
+            && ($confirmation_result = $this->_accounts_plugin->do_confirmation_reason(
+                $confirmation_parts['account_data'], $confirmation_parts['reason'], $confirmation_parts['token_data'] ?? null,
+            ))) {
             PHS_Notifications::add_success_notice($this->_pt('Action Confirmed...'));
 
             $url_params = [];

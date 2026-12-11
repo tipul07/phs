@@ -8,6 +8,7 @@ use phs\libraries\PHS_Params;
 use phs\libraries\PHS_Notifications;
 use phs\plugins\accounts\PHS_Plugin_Accounts;
 use phs\system\core\attributes\PHS_Dependency;
+use phs\system\core\models\PHS_Model_Hash_tokens;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
 use phs\system\core\events\actions\PHS_Event_Action_start;
 
@@ -18,6 +19,9 @@ class PHS_Action_Setup_password extends PHS_Action
 
     #[PHS_Dependency]
     private ?PHS_Model_Accounts $_accounts_model = null;
+
+    #[PHS_Dependency]
+    private ?PHS_Model_Hash_tokens $_hash_tokens_model = null;
 
     /**
      * @inheritdoc
@@ -54,21 +58,21 @@ class PHS_Action_Setup_password extends PHS_Action
             return action_redirect(PHS_Action_Login::class, ['setup_not_required' => 1]);
         }
 
-        if (!is_string(($confirmation_param = (PHS_Params::_gp($this->_accounts_plugin::PARAM_CONFIRMATION, PHS_Params::T_NOHTML) ?: '')))) {
-            $confirmation_param = '';
+        if (!is_string(($incoming_param = (PHS_Params::_gp($this->_accounts_plugin::PARAM_CONFIRMATION, PHS_Params::T_NOHTML) ?: '')))) {
+            $incoming_param = '';
         }
 
-        if (!$confirmation_param
-            || !($confirmation_parts = $this->_accounts_plugin->decode_confirmation_param($confirmation_param))
-            || empty($confirmation_parts['account_data']) || empty($confirmation_parts['reason'])
-            || $confirmation_parts['reason'] !== $this->_accounts_plugin::CONF_REASON_PASS_SETUP
-            || !$this->_accounts_model->must_setup_password($confirmation_parts['account_data'])) {
+        if (!$incoming_param
+            || !($incoming_data = $this->_accounts_plugin->decode_confirmation_param($incoming_param))
+            || empty($incoming_data['account_data']) || empty($incoming_data['reason'])
+            || $incoming_data['reason'] !== $this->_accounts_plugin::CONF_REASON_PASS_SETUP
+            || !$this->_accounts_model->must_setup_password($incoming_data['account_data'])) {
             PHS_Notifications::add_warning_notice($this->_pt('Password setup link expired. Please try again.'));
 
             return self::default_action_result();
         }
 
-        $account_arr = $confirmation_parts['account_data'];
+        $account_arr = $incoming_data['account_data'];
 
         if ($this->_accounts_model->is_locked($account_arr)) {
             PHS_Notifications::add_error_notice($this->_pt('Account locked temporarily because of too many login attempts.'));
@@ -82,7 +86,7 @@ class PHS_Action_Setup_password extends PHS_Action
             $accounts_settings['min_password_length'] = $this->_accounts_model::DEFAULT_MIN_PASSWORD_LENGTH;
         }
 
-        if (($password_setup = (bool)PHS_Params::_g('password_setup', PHS_Params::T_INT))) {
+        if (PHS_Params::_g('password_setup', PHS_Params::T_INT)) {
             PHS_Notifications::add_success_notice($this->_pt('Password setup with success.'));
         }
 
@@ -92,8 +96,8 @@ class PHS_Action_Setup_password extends PHS_Action
 
         $do_submit = PHS_Params::_p('do_submit');
 
-        if (!empty($do_submit)
-         && !PHS_Notifications::have_notifications_errors()) {
+        if ($do_submit
+            && !PHS_Notifications::have_notifications_errors()) {
             if (empty($pass1) || empty($pass2)) {
                 PHS_Notifications::add_error_notice($this->_pt('Please provide mandatory fields.'));
             } elseif ($pass1 !== $pass2) {
@@ -101,6 +105,10 @@ class PHS_Action_Setup_password extends PHS_Action
             } else {
                 if ($this->_accounts_model->edit($account_arr, ['fields' => ['pass' => $pass1]])) {
                     PHS_Notifications::add_success_notice($this->_pt('Password setup with success.'));
+
+                    if (!empty($incoming_data['token_data'])) {
+                        $this->_hash_tokens_model->consume_token_record($incoming_data['token_data']);
+                    }
 
                     return action_redirect(PHS_Action_Login::class, ['nick' => $account_arr['nick'], 'password_setup' => 1]);
                 }
@@ -110,12 +118,15 @@ class PHS_Action_Setup_password extends PHS_Action
         }
 
         $url_extra_args = [];
-        if (($confirmation_parts = $this->_accounts_plugin->get_confirmation_params(
+        if (($new_data = $this->_accounts_plugin->get_confirmation_params(
             $account_arr, $this->_accounts_plugin::CONF_REASON_PASS_SETUP, ['link_expire_seconds' => 3600]))
-            && !empty($confirmation_parts['confirmation_param'])) {
-            $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']];
-        } elseif (!empty($confirmation_param)) {
-            $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $confirmation_param];
+            && !empty($new_data['confirmation_param'])) {
+            $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $new_data['confirmation_param']];
+            if (!empty($incoming_data['token_data'])) {
+                $this->_hash_tokens_model->consume_token_record($incoming_data['token_data']);
+            }
+        } elseif (!empty($incoming_param)) {
+            $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $incoming_param];
         }
 
         return $this->quick_render_template('setup_password', [
@@ -125,7 +136,6 @@ class PHS_Action_Setup_password extends PHS_Action
             'no_nickname_only_email' => $accounts_settings['no_nickname_only_email'],
             'min_password_length'    => $accounts_settings['min_password_length'],
             'password_regexp'        => $accounts_settings['password_regexp'],
-            'password_setup'         => $password_setup,
         ]);
     }
 }

@@ -31,7 +31,7 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
 
     <div id="code_verification_section">
         <form id="tfa_check" name="tfa_check" method="post"
-              action="<?php echo PHS::url(PHS_Action_Verify::class)?>">
+              action="<?php echo PHS::url(PHS_Action_Verify::class); ?>">
             <input type="hidden" name="foobar" value="1" />
             <?php
             if (!empty($back_page)) {
@@ -100,7 +100,7 @@ if ($device_session_length) {
 
     <div id="recovery_section" style="display:none;">
         <form id="tfa_recovery_check" name="tfa_recovery_check" method="post"
-              action="<?php echo PHS::url(PHS_Action_Verify::class)?>">
+              action="<?php echo PHS::url(PHS_Action_Verify::class); ?>">
             <input type="hidden" name="foobar" value="1" />
             <?php
 if (!empty($back_page)) {

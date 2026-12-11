@@ -9,6 +9,7 @@ use phs\libraries\PHS_Params;
 use phs\libraries\PHS_Notifications;
 use phs\plugins\accounts\PHS_Plugin_Accounts;
 use phs\system\core\attributes\PHS_Dependency;
+use phs\system\core\models\PHS_Model_Hash_tokens;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
 use phs\system\core\events\actions\PHS_Event_Action_start;
 
@@ -19,6 +20,9 @@ class PHS_Action_Change_password extends PHS_Action
 
     #[PHS_Dependency]
     private ?PHS_Model_Accounts $_accounts_model = null;
+
+    #[PHS_Dependency]
+    private ?PHS_Model_Hash_tokens $_hash_tokens_model = null;
 
     /**
      * @inheritdoc
@@ -51,23 +55,27 @@ class PHS_Action_Change_password extends PHS_Action
 
         PHS::page_settings('page_title', $this->_pt('Change Password'));
 
+        $incoming_data = null;
+        $incoming_param = null;
         $forgot_account_arr = null;
+        $incoming_parameter_invalid = false;
         if (!($current_user = PHS::user_logged_in())) {
-            if (!($confirmation_param = PHS_Params::_gp($this->_accounts_plugin::PARAM_CONFIRMATION, PHS_Params::T_NOHTML))) {
+            if (!($incoming_param = PHS_Params::_gp($this->_accounts_plugin::PARAM_CONFIRMATION, PHS_Params::T_NOHTML))) {
                 PHS_Notifications::add_warning_notice($this->_pt('You should login first...'));
 
                 return action_request_login();
             }
 
-            if (!($confirmation_parts = $this->_accounts_plugin->decode_confirmation_param($confirmation_param))
-                || empty($confirmation_parts['account_data']) || empty($confirmation_parts['reason'])
-                || $confirmation_parts['reason'] !== $this->_accounts_plugin::CONF_REASON_FORGOT) {
+            if (!($incoming_data = $this->_accounts_plugin->decode_confirmation_param($incoming_param))
+                || empty($incoming_data['account_data']) || empty($incoming_data['reason'])
+                || $incoming_data['reason'] !== $this->_accounts_plugin::CONF_REASON_FORGOT) {
                 PHS_Notifications::add_error_notice(
                     $this->_accounts_plugin->get_error_message(
                         $this->_pt('Couldn\'t interpret confirmation parameter. Please try again.')),
                 );
+                $incoming_parameter_invalid = true;
             } else {
-                $forgot_account_arr = $confirmation_parts['account_data'];
+                $forgot_account_arr = $incoming_data['account_data'];
             }
         }
 
@@ -83,7 +91,7 @@ class PHS_Action_Change_password extends PHS_Action
             PHS_Notifications::add_warning_notice($this->_pt('Your password expired. For security reasons, please change it.'));
         }
 
-        if (($password_changed = (bool)PHS_Params::_g('password_changed', PHS_Params::T_INT))) {
+        if (PHS_Params::_g('password_changed', PHS_Params::T_INT)) {
             PHS_Notifications::add_success_notice($this->_pt('Password changed with success.'));
         }
 
@@ -96,26 +104,30 @@ class PHS_Action_Change_password extends PHS_Action
 
         if ($do_submit
             && !PHS_Notifications::have_notifications_errors()) {
-            if ((!empty($current_user) && empty($pass))
+            if (($current_user && empty($pass))
                 || empty($pass1) || empty($pass2)) {
                 PHS_Notifications::add_error_notice($this->_pt('Please provide mandatory fields.'));
-            } elseif (!empty($current_user) && !$this->_accounts_model->check_pass($current_user, $pass)) {
+            } elseif ($current_user && !$this->_accounts_model->check_pass($current_user, $pass)) {
                 PHS_Notifications::add_error_notice($this->_pt('Wrong current password.'));
             } elseif ($pass1 !== $pass2) {
                 PHS_Notifications::add_error_notice($this->_pt('Passwords mismatch.'));
             } else {
-                $change_for_account = (!empty($current_user) ? $current_user : $forgot_account_arr);
+                $change_for_account = $current_user ?: $forgot_account_arr;
 
                 if ($this->_accounts_model->edit($change_for_account, ['fields' => ['pass' => $pass1]])) {
                     PHS_Notifications::add_success_notice($this->_pt('Password changed with success.'));
 
+                    if (!empty($incoming_data['token_data'])) {
+                        $this->_hash_tokens_model->consume_token_record($incoming_data['token_data']);
+                    }
+
                     $args_arr = $external_args;
                     $args_arr['password_changed'] = 1;
 
-                    if (!empty($current_user)) {
+                    if ($current_user) {
                         $redirect_to_url = PHS::url(self::class, $args_arr);
                     } else {
-                        if (!empty($forgot_account_arr)) {
+                        if ($forgot_account_arr) {
                             $args_arr['nick'] = $forgot_account_arr['nick'];
                         }
 
@@ -127,7 +139,8 @@ class PHS_Action_Change_password extends PHS_Action
 
                 if (PHS::st_debugging_mode()
                     && $this->_accounts_model->has_error()) {
-                    PHS_Logger::debug('ERROR chaning password for account #'.$change_for_account['id'].': '.$this->_accounts_model->get_error_message(),
+                    PHS_Logger::debug('ERROR changing password for account #'.$change_for_account['id'].': '
+                                      .$this->_accounts_model->get_simple_error_message('Unknown error.'),
                         PHS_Logger::TYPE_DEBUG);
                 }
 
@@ -139,25 +152,29 @@ class PHS_Action_Change_password extends PHS_Action
         }
 
         $url_extra_args = [];
-        if (!empty($forgot_account_arr)) {
-            if (!($confirmation_parts = $this->_accounts_plugin->get_confirmation_params($forgot_account_arr, $this->_accounts_plugin::CONF_REASON_FORGOT, ['link_expire_seconds' => 3600]))
-                || empty($confirmation_parts['confirmation_param'])) {
-                $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $confirmation_parts['confirmation_param']];
-            } elseif (!empty($confirmation_param)) {
-                $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $confirmation_param];
+        if ($forgot_account_arr) {
+            if (($new_data = $this->_accounts_plugin->get_confirmation_params(
+                $forgot_account_arr, $this->_accounts_plugin::CONF_REASON_FORGOT, ['link_expire_seconds' => 3600]))
+                && !empty($new_data['confirmation_param'])) {
+                $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $new_data['confirmation_param']];
+                if (!empty($incoming_data['token_data'])) {
+                    $this->_hash_tokens_model->consume_token_record($incoming_data['token_data']);
+                }
+            } elseif ($incoming_param) {
+                $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $incoming_param];
             }
         }
 
         return $this->quick_render_template('change_password', [
-            'external_args'          => $external_args,
-            'url_extra_args'         => $url_extra_args,
-            'nick'                   => (!empty($current_user) ? $current_user['nick'] : 'N/A'),
-            'pass'                   => $pass,
-            'accounts_settings'      => $accounts_settings,
-            'no_nickname_only_email' => $accounts_settings['no_nickname_only_email'],
-            'min_password_length'    => $accounts_settings['min_password_length'],
-            'password_regexp'        => $accounts_settings['password_regexp'],
-            'password_changed'       => $password_changed,
+            'external_args'              => $external_args,
+            'url_extra_args'             => $url_extra_args,
+            'nick'                       => $current_user['nick'] ?? 'N/A',
+            'pass'                       => $pass,
+            'accounts_settings'          => $accounts_settings,
+            'no_nickname_only_email'     => $accounts_settings['no_nickname_only_email'],
+            'min_password_length'        => $accounts_settings['min_password_length'],
+            'password_regexp'            => $accounts_settings['password_regexp'],
+            'incoming_parameter_invalid' => $incoming_parameter_invalid,
         ]);
     }
 }

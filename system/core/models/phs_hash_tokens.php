@@ -29,8 +29,8 @@ class PHS_Model_Hash_tokens extends PHS_Model
     {
         return !$token
                || !($token_arr = $this->data_to_array($token, ['table_name' => 'phs_hash_tokens']))
-               || empty($token_arr['expires'])
-               || parse_db_date($token_arr['expires']) < time();
+               || (!empty($token_arr['expires'])
+                   && parse_db_date($token_arr['expires']) < time());
     }
 
     public function generate_token(
@@ -117,8 +117,30 @@ class PHS_Model_Hash_tokens extends PHS_Model
         return PHS_Crypt::quick_encode($token_arr['id'].':'.$hash);
     }
 
+    public function consume_token_record(int | array | PHS_Record_data $token): ?array
+    {
+        $this->reset_error();
+
+        if (!$token
+            || !($token_arr = $this->data_to_array($token, ['table_name' => 'phs_hash_tokens']))) {
+            $this->set_error(self::ERR_PARAMETERS, $this->_pt('Invalid token record.'));
+
+            return null;
+        }
+
+        if (!$this->hard_delete($token_arr)) {
+            $this->set_error(self::ERR_FUNCTIONALITY, $this->_pt('Error updating token record.'));
+
+            return null;
+        }
+
+        return $token_arr;
+    }
+
     public function use_token_record(int | array | PHS_Record_data $token, int $times = 1): ?array
     {
+        $this->reset_error();
+
         if (!$token
             || !($token_arr = $this->data_to_array($token, ['table_name' => 'phs_hash_tokens']))
             || $this->is_expired($token_arr)) {
@@ -130,7 +152,7 @@ class PHS_Model_Hash_tokens extends PHS_Model
         $token_arr['usages'] = max(0, $token_arr['usages'] - $times);
 
         if ($token_arr['usages'] <= 0) {
-            $this->hard_delete($token_arr);
+            $this->consume_token_record($token_arr);
         } elseif (!($token_arr = $this->edit($token_arr, [
             'table_name' => 'phs_hash_tokens',
             'fields'     => ['usages' => ['raw_field' => true, 'value' => 'usages - '.$times]],
