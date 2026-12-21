@@ -44,8 +44,6 @@ class PHS_Action_Register extends PHS_Action
 
         PHS::page_settings('page_title', $this->_pt('Register an Account'));
 
-        /** @var PHS_Plugin_Accounts $accounts_plugin */
-        /** @var PHS_Model_Accounts $accounts_model */
         if (!($accounts_plugin = PHS_Plugin_Accounts::get_instance())
             || !($accounts_model = PHS_Model_Accounts::get_instance())) {
             PHS_Notifications::add_error_notice($this->_pt('Error loading required resources.'));
@@ -87,13 +85,11 @@ class PHS_Action_Register extends PHS_Action
         if (!empty($registered)) {
             PHS_Notifications::add_success_notice($this->_pt('User account registered with success...'));
 
-            $data = [
+            return $this->quick_render_template('register_thankyou', [
                 'nick'                   => $nick,
                 'email'                  => $email,
                 'no_nickname_only_email' => $accounts_settings['no_nickname_only_email'],
-            ];
-
-            return $this->quick_render_template('register_thankyou', $data);
+            ]);
         }
 
         $template = 'register';
@@ -127,14 +123,6 @@ class PHS_Action_Register extends PHS_Action
 
         if (!empty($template_data['do_submit'])) {
             $account_arr = null;
-            /** @var \phs\plugins\captcha\PHS_Plugin_Captcha $captcha_plugin */
-            /*
-            if( !($captcha_plugin = PHS::load_plugin( 'captcha' )) )
-                PHS_Notifications::add_error_notice( $this->_pt( 'Couldn\'t load captcha plugin.' ) );
-
-            else
-            */
-
             if (($hook_result = PHS_Hooks::trigger_captcha_check($template_data['vcode'])) !== null
              && empty($hook_result['check_valid'])) {
                 if (PHS_Error::arr_has_error($hook_result['hook_errors'])) {

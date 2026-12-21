@@ -411,6 +411,7 @@ class PHS_Plugin_Sendgrid extends PHS_Plugin
                     $file_details['content_type'],
                     $file_details['file_name'],
                     $file_details['content_disposition'],
+                    null,
                 ];
 
                 $attach_files[] = $email_attachment;
@@ -547,6 +548,7 @@ class PHS_Plugin_Sendgrid extends PHS_Plugin
                     $file_details['content_type'],
                     $file_details['file_name'],
                     $file_details['content_disposition'],
+                    null,
                 ];
             }
         }
