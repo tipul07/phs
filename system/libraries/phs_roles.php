@@ -54,9 +54,6 @@ class PHS_Roles extends PHS_Registry
 
         if (!$account_data
             || null === ($return_arr = self::$_role_model->user_has_roles($account_data, $role_list, $params))) {
-            self::st_copy_or_set_error(self::$_role_model,
-                self::ERR_FUNCTIONALITY, self::_t('Error checking user roles.'));
-
             return null;
         }
 
@@ -74,11 +71,8 @@ class PHS_Roles extends PHS_Registry
 
         $params ??= [];
 
-        if (empty($account_data)
+        if (!$account_data
             || null === ($return_arr = self::$_role_model->user_has_role_units($account_data, $role_units_list, $params))) {
-            self::st_copy_or_set_error(self::$_role_model,
-                self::ERR_FUNCTIONALITY, self::_t('Error checking user role units.'));
-
             return null;
         }
 
@@ -91,11 +85,8 @@ class PHS_Roles extends PHS_Registry
             return null;
         }
 
-        if (empty($account_data)
+        if (!$account_data
             || null === ($slugs_arr = self::$_role_model->get_user_roles_slugs($account_data))) {
-            self::st_copy_or_set_error(self::$_role_model,
-                self::ERR_FUNCTIONALITY, self::_t('Error obtaining user roles slugs.'));
-
             return null;
         }
 
@@ -108,11 +99,8 @@ class PHS_Roles extends PHS_Registry
             return null;
         }
 
-        if (empty($account_data)
+        if (!$account_data
             || null === ($slugs_arr = self::$_role_model->get_user_role_units_slugs($account_data))) {
-            self::st_copy_or_set_error(self::$_role_model,
-                self::ERR_FUNCTIONALITY, self::_t('Error obtaining user role units slugs.'));
-
             return null;
         }
 
@@ -378,7 +366,7 @@ class PHS_Roles extends PHS_Registry
     {
         self::st_reset_error();
 
-        if (empty(self::$_role_model)
+        if (!self::$_role_model
             && !(self::$_role_model = PHS_Model_Roles::get_instance())) {
             self::st_set_error(self::ERR_DEPENDENCIES, self::_t('Error loading required resources.'));
 

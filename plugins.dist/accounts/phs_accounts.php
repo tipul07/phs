@@ -1343,11 +1343,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
                 continue;
             }
 
-            if (!($roles_arr = PHS_Roles::get_user_roles_slugs($db_account_arr))) {
-                $roles_arr = [];
-            }
-
-            $account_arr['roles'] = $roles_arr;
+            $account_arr['roles'] = PHS_Roles::get_user_roles_slugs($db_account_arr) ?: [];
 
             $return_arr['accounts'][] = $account_arr;
         }
@@ -1629,8 +1625,8 @@ class PHS_Plugin_Accounts extends PHS_Plugin
              || !empty($import_params['update_roles']) || !empty($import_params['reset_roles']))) {
             // Validate roles with platform roles...
             if (!empty($db_account_arr)
-             && empty($import_params['reset_roles'])) {
-                $existing_roles = PHS_Roles::get_user_roles_slugs($db_account_arr);
+                && empty($import_params['reset_roles'])) {
+                $existing_roles = PHS_Roles::get_user_roles_slugs($db_account_arr) ?: [];
             } else {
                 $existing_roles = [];
             }

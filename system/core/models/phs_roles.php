@@ -993,7 +993,7 @@ class PHS_Model_Roles extends PHS_Model
      *                                      (can be mixed with ids, slugs or arrays)
      * @param array $params Functional parameters
      *
-     * @return array|bool False if logical operation doesn't match list of role units with role units assigned
+     * @return null|array null if logical operation doesn't match list of role units with role units assigned
      *                    to provided account or an array with account details and matched role units slugs
      */
     public function user_has_role_units(int | array | PHS_Record_data $account_data, string | array $role_units_list, array $params = []): ?array
@@ -1017,7 +1017,7 @@ class PHS_Model_Roles extends PHS_Model
         }
 
         $account_slugs = [];
-        $account_arr = false;
+        $account_arr = null;
         if (is_array($account_data) || $account_data instanceof PHS_Record_data) {
             $account_arr = $account_data;
             if (isset($account_arr[$this->_accounts_model::ROLE_UNITS_USER_KEY])
@@ -1031,14 +1031,14 @@ class PHS_Model_Roles extends PHS_Model
             $account_id = (int)$account_data;
             if ((string)$account_id !== (string)$account_data
                 || !($account_arr = $this->_accounts_model->get_details($account_id))) {
-                $account_arr = false;
+                $account_arr = null;
             } else {
                 $account_slugs = $this->get_user_role_units_slugs($account_arr) ?: [];
                 $account_arr[$this->_accounts_model::ROLE_UNITS_USER_KEY] = $account_slugs;
             }
         }
 
-        if (empty($account_slugs)
+        if (!$account_slugs
             || !($account_role_unit_ids = $this->role_units_list_to_ids($account_slugs))) {
             return null;
         }
@@ -1059,7 +1059,7 @@ class PHS_Model_Roles extends PHS_Model
         }
 
         // Nothing matched
-        if (empty($matching_slugs_arr)) {
+        if (!$matching_slugs_arr) {
             return null;
         }
 
