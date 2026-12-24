@@ -1,26 +1,16 @@
 <?php
-/** @var phs\system\core\views\PHS_View $this */
-
-use phs\libraries\PHS_Hooks;
-
-$hook_args = $this::validate_array($this->view_var('hook_args'), PHS_Hooks::default_init_email_hook_args());
-
-$email_vars = $hook_args['email_vars'];
-if (empty($email_vars) || !is_array($email_vars)) {
-    $email_vars = [];
-}
-
+/** @var phs\system\core\views\PHS_View_email $this */
 ?>
-Ciao <?php echo $email_vars['nick']; ?>,<br/>
+Ciao <?php echo $this->email_var('nick'); ?>,<br/>
 <br/>
-Recentemente la password del tuo account sulla piattaforma di <?php echo $email_vars['site_name']; ?> è stata cambiata.<br/>
+Recentemente la password del tuo account sulla piattaforma di <?php echo $this->email_var('site_name', 'our'); ?> è stata cambiata.<br/>
 <br/>
 Qui trovi i dettagli del tuo login:<br/>
-Login: <?php echo $email_vars['nick']; ?><br/>
-Password: <?php echo $email_vars['obfuscated_pass']; ?><br/>
+Login: <?php echo $this->email_var('nick'); ?><br/>
+Password: <?php echo $this->email_var('obfuscated_pass'); ?><br/>
 <small>Per ragioni di sicurezza abbiamo nascosto la tua password.</small><br/>
 <br/>
-Hai bisogno di aiuto? <a href="<?php echo $email_vars['contact_us_link']; ?>">Contattaci!</a><br/>
+Hai bisogno di aiuto? <a href="<?php echo $this->email_var('contact_us_link', '#'); ?>">Contattaci!</a><br/>
 <br/>
 Cordiali saluti,<br/>
-<?php echo $email_vars['site_name']; ?> team
+<?php echo $this->email_var('site_name', 'Our'); ?> team

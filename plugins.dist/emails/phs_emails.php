@@ -339,10 +339,7 @@ class PHS_Plugin_Emails extends PHS_Plugin
             return $hook_args;
         }
 
-        $template_params = [];
-        $template_params['theme_relative_dirs'] = [PHS_EMAILS_DIRS];
-
-        if (!($email_main_template = PHS_View_email::validate_template_resource($settings_arr['template_main'], $template_params))) {
+        if (!($email_main_template = PHS_View_email::validate_template_resource($settings_arr['template_main']))) {
             $this->set_error(self::ERR_TEMPLATE, $this->_pt('Failed validating main email template file.'));
 
             PHS_Logger::error('Failed validating main email template file.', self::LOG_CHANNEL);
@@ -354,7 +351,7 @@ class PHS_Plugin_Emails extends PHS_Plugin
 
         if (empty($hook_args['body_buffer'])
             && (empty($hook_args['template'])
-            || !($email_template = PHS_View_email::validate_template_resource($hook_args['template'], $template_params))
+            || !($email_template = PHS_View_email::validate_template_resource($hook_args['template']))
             )) {
             $this->copy_or_set_static_error(self::ERR_TEMPLATE, $this->_pt('Failed validating email template file.'));
 
@@ -371,7 +368,7 @@ class PHS_Plugin_Emails extends PHS_Plugin
 
         if (empty($hook_args['native_mail_function'])) {
             if (empty($hook_args['route'])
-             || !($route_settings = $this->get_smtp_route_settings($hook_args['route']))) {
+                || !($route_settings = $this->get_smtp_route_settings($hook_args['route']))) {
                 PHS_Logger::error('Invalid SMTP route ['.$hook_args['route'].'].', self::LOG_CHANNEL);
 
                 $this->set_error(self::ERR_TEMPLATE, $this->_pt('Invalid SMTP route.'));

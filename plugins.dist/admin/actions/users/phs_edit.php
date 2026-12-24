@@ -67,7 +67,7 @@ class PHS_Action_Edit extends PHS_Action
         }
 
         $uid = PHS_Params::_gp('uid', PHS_Params::T_INT);
-        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_ASIS);
+        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_STRING);
 
         if (!$uid
             || !($account_arr = $this->_accounts_model->get_details($uid))
@@ -127,8 +127,8 @@ class PHS_Action_Edit extends PHS_Action
 
         $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
         $nick = PHS_Params::_p('nick', PHS_Params::T_NOHTML);
-        $pass = PHS_Params::_p('pass', PHS_Params::T_ASIS);
-        $pass2 = PHS_Params::_p('pass2', PHS_Params::T_ASIS);
+        $pass = PHS_Params::_p('pass', PHS_Params::T_STRING);
+        $pass2 = PHS_Params::_p('pass2', PHS_Params::T_STRING);
         $email = PHS_Params::_p('email', PHS_Params::T_EMAIL);
         $level = PHS_Params::_p('level', PHS_Params::T_INT);
         $title = PHS_Params::_p('title', PHS_Params::T_NOHTML);

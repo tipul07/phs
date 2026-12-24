@@ -90,9 +90,8 @@ class PHS_Action_Setup_password extends PHS_Action
             PHS_Notifications::add_success_notice($this->_pt('Password setup with success.'));
         }
 
-        $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
-        $pass1 = PHS_Params::_p('pass1', PHS_Params::T_ASIS);
-        $pass2 = PHS_Params::_p('pass2', PHS_Params::T_ASIS);
+        $pass1 = PHS_Params::_p('pass1', PHS_Params::T_STRING);
+        $pass2 = PHS_Params::_p('pass2', PHS_Params::T_STRING);
 
         $do_submit = PHS_Params::_p('do_submit');
 
@@ -117,20 +116,8 @@ class PHS_Action_Setup_password extends PHS_Action
             }
         }
 
-        $url_extra_args = [];
-        if (($new_data = $this->_accounts_plugin->get_confirmation_params(
-            $account_arr, $this->_accounts_plugin::CONF_REASON_PASS_SETUP, ['link_expire_seconds' => 3600]))
-            && !empty($new_data['confirmation_param'])) {
-            $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $new_data['confirmation_param']];
-            if (!empty($incoming_data['token_data'])) {
-                $this->_hash_tokens_model->consume_token_record($incoming_data['token_data']);
-            }
-        } elseif (!empty($incoming_param)) {
-            $url_extra_args = [$this->_accounts_plugin::PARAM_CONFIRMATION => $incoming_param];
-        }
-
         return $this->quick_render_template('setup_password', [
-            'url_extra_args'         => $url_extra_args,
+            'url_extra_args'         => [$this->_accounts_plugin::PARAM_CONFIRMATION => $incoming_param],
             'nick'                   => $account_arr['nick'],
             'accounts_settings'      => $accounts_settings,
             'no_nickname_only_email' => $accounts_settings['no_nickname_only_email'],

@@ -63,13 +63,13 @@ class PHS_Action_Setup extends PHS_Action
         }
 
         $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
-        $tfa_code = PHS_Params::_p('tfa_code', PHS_Params::T_ASIS);
+        $tfa_code = PHS_Params::_p('tfa_code', PHS_Params::T_STRING);
         $remember_device = PHS_Params::_p('remember_device', PHS_Params::T_BOOL);
 
         $do_submit = PHS_Params::_p('do_submit');
         $do_download_codes = PHS_Params::_p('do_download_codes');
 
-        if (empty($foobar)) {
+        if (!$foobar) {
             $remember_device = true;
         }
 
@@ -127,12 +127,13 @@ class PHS_Action_Setup extends PHS_Action
                 $tfa_arr = $new_tfa_arr;
 
                 if (!PHS_Notifications::have_notifications_errors()) {
-                    if (!empty($remember_device) && !$tfa_model->mark_device_as_tfa_valid()) {
+                    if ($remember_device && !$tfa_model->mark_device_as_tfa_valid()) {
                         PHS_Notifications::add_warning_notice($this->_pt('Error marking device as two factor authentication valid.'));
                     }
 
-                    if (($event_result = PHS_Event_Action_after::action(PHS_Event_Action_after::TFA_SETUP,
-                        $this)) && !empty($event_result['action_result']) && is_array($event_result['action_result'])) {
+                    if (($event_result = PHS_Event_Action_after::action(PHS_Event_Action_after::TFA_SETUP, $this))
+                        && !empty($event_result['action_result'])
+                        && is_array($event_result['action_result'])) {
                         $this->set_action_result($event_result['action_result']);
 
                         return $event_result['action_result'];
@@ -145,7 +146,7 @@ class PHS_Action_Setup extends PHS_Action
                         $args['back_page'] = $back_page;
                     }
 
-                    return action_redirect(['p' => 'accounts', 'a' => 'setup', 'ad' => 'tfa'], $args);
+                    return action_redirect(self::class, $args);
                 }
             }
         }

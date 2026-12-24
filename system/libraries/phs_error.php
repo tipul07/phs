@@ -705,9 +705,9 @@ class PHS_Error
     }
 
     /**
-     * Do a var_dump up to a specified level (helps using var_dump on big objects)
+     * Do a var_dump up to a specified level (helps to use var_dump on big objects)
      * @param mixed $var
-     * @param bool|array $params
+     * @param array $params
      *
      * @return array|false|\stdClass|string
      */

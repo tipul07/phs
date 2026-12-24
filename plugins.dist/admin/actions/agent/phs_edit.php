@@ -47,7 +47,7 @@ class PHS_Action_Edit extends PHS_Action
         }
 
         $aid = PHS_Params::_gp('aid', PHS_Params::T_INT);
-        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_ASIS);
+        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_STRING);
 
         if (empty($aid)
          || !($agent_job_arr = $agent_jobs_model->get_details($aid))) {
@@ -72,7 +72,7 @@ class PHS_Action_Edit extends PHS_Action
         $controller = PHS_Params::_p('controller', PHS_Params::T_NOHTML);
         $action = PHS_Params::_p('action', PHS_Params::T_NOHTML);
         $handler = PHS_Params::_p('handler', PHS_Params::T_NOHTML);
-        $params = PHS_Params::_p('params', PHS_Params::T_ASIS);
+        $params = PHS_Params::_p('params', PHS_Params::T_STRING);
         $timed_seconds = PHS_Params::_p('timed_seconds', PHS_Params::T_INT);
         $run_async = PHS_Params::_p('run_async', PHS_Params::T_BOOL);
         $stalling_minutes = PHS_Params::_p('stalling_minutes', PHS_Params::T_INT);

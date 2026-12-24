@@ -60,8 +60,8 @@ class PHS_Action_Register extends PHS_Action
         $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
         $nick = PHS_Params::_pg('nick', PHS_Params::T_NOHTML);
         $email = PHS_Params::_pg('email', PHS_Params::T_EMAIL);
-        $pass1 = PHS_Params::_p('pass1', PHS_Params::T_ASIS);
-        $pass2 = PHS_Params::_p('pass2', PHS_Params::T_ASIS);
+        $pass1 = PHS_Params::_p('pass1', PHS_Params::T_STRING);
+        $pass2 = PHS_Params::_p('pass2', PHS_Params::T_STRING);
         $vcode = PHS_Params::_p('vcode', PHS_Params::T_NOHTML);
         $do_submit = PHS_Params::_p('do_submit');
 

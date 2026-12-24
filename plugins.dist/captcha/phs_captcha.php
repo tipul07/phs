@@ -56,7 +56,7 @@ class PHS_Plugin_Captcha extends PHS_Plugin
             'font' => [
                 'display_name' => 'Font used for captcha',
                 'display_hint' => 'Make sure this file exists in fonts directory in plugin',
-                'type'         => PHS_Params::T_ASIS,
+                'type'         => PHS_Params::T_STRING,
                 'default'      => 'default.ttf',
             ],
             'reference_code' => [

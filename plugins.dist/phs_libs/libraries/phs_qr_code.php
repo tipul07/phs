@@ -83,10 +83,8 @@ class Phs_qr_code extends PHS_Library
         ];
     }
 
-    public function render_url_to_output(string $url, ?array $options = null): ?array
+    public function render_url_to_output(string $url, array $options = []): ?array
     {
-        $options ??= [];
-
         $options['return_buffer'] = true;
         $options['to_file'] = false;
 
@@ -97,10 +95,8 @@ class Phs_qr_code extends PHS_Library
         return $result;
     }
 
-    public function render_url_to_file(string $url, ?array $options = null): ?string
+    public function render_url_to_file(string $url, array $options = []): ?string
     {
-        $options ??= [];
-
         $options['return_buffer'] = false;
         $options['to_file'] = true;
 
@@ -139,10 +135,8 @@ class Phs_qr_code extends PHS_Library
         $this->reset_error();
 
         if (!($paths = $this->_get_qrcode_dir_paths())
-         || !@file_exists($paths['path'].'autoload.php')) {
-            if (!$this->has_error()) {
-                $this->set_error(self::ERR_FUNCTIONALITY, $this->_pt('Error bootstraping QR codes functionality.'));
-            }
+            || !@file_exists($paths['path'].'autoload.php')) {
+            $this->set_error_if_not_set(self::ERR_FUNCTIONALITY, $this->_pt('Error bootstraping QR codes functionality.'));
 
             return false;
         }
@@ -230,7 +224,7 @@ class Phs_qr_code extends PHS_Library
         return $return_arr;
     }
 
-    private function _render_url(string $url, ?array $options = null): ?array
+    private function _render_url(string $url, array $options = []): ?array
     {
         $this->reset_error();
 
@@ -238,7 +232,7 @@ class Phs_qr_code extends PHS_Library
             return null;
         }
 
-        $qr_options = self::validate_array_recursive($options, $this->_qr_code_options());
+        $qr_options = self::validate_array_to_new_array_recursive($options, $this->_qr_code_options());
         $qr_options['qr_options']['output_type'] ??= QRCode::OUTPUT_IMAGE_PNG;
 
         if (null === ($filedetails = $this->_get_resulting_filename($qr_options))

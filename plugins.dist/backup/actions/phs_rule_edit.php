@@ -55,7 +55,7 @@ class PHS_Action_Rule_edit extends PHS_Action
         }
 
         $rid = PHS_Params::_gp('rid', PHS_Params::T_INT);
-        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_ASIS);
+        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_STRING);
 
         if (empty($rid)
          || !($rule_arr = $rules_model->get_details($rid, $r_flow_params))) {
@@ -99,7 +99,7 @@ class PHS_Action_Rule_edit extends PHS_Action
         $delete_after_days = PHS_Params::_p('delete_after_days', PHS_Params::T_INT);
         $cdelete_after_days = PHS_Params::_p('cdelete_after_days', PHS_Params::T_INT);
         $copy_results = PHS_Params::_p('copy_results', PHS_Params::T_INT);
-        if (!($ftp_settings = PHS_Params::_p('ftp_settings', PHS_Params::T_ARRAY, ['type' => PHS_Params::T_ASIS]))) {
+        if (!($ftp_settings = PHS_Params::_p('ftp_settings', PHS_Params::T_ARRAY, ['type' => PHS_Params::T_STRING]))) {
             $ftp_settings = [];
         }
         if (!($target_arr = PHS_Params::_p('target_arr', PHS_Params::T_ARRAY, ['type' => PHS_Params::T_INT]))) {

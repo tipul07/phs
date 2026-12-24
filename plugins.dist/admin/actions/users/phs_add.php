@@ -62,7 +62,7 @@ class PHS_Action_Add extends PHS_Action
 
         $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
         $nick = PHS_Params::_p('nick', PHS_Params::T_NOHTML);
-        $pass = PHS_Params::_p('pass', PHS_Params::T_ASIS);
+        $pass = PHS_Params::_p('pass', PHS_Params::T_STRING);
         $email = PHS_Params::_p('email', PHS_Params::T_EMAIL);
         $level = PHS_Params::_p('level', PHS_Params::T_INT);
         $title = PHS_Params::_p('title', PHS_Params::T_NOHTML);

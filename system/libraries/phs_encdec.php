@@ -166,9 +166,12 @@ class PHS_Encdec extends PHS_Language
 
     public function decrypt(string $decstr): ?string
     {
-        if (!$decstr
-            || $this->has_error()) {
-            return $decstr;
+        if ($decstr === '') {
+            return '';
+        }
+
+        if ($this->has_error()) {
+            return null;
         }
 
         $str = strtolower($decstr);
@@ -228,7 +231,7 @@ class PHS_Encdec extends PHS_Language
             if (($key_found_pos = array_search($str_check, $translation_arr, true)) === false) {
                 $this->set_error(self::ERR_FUNCTIONALITY, self::_t('Couldn\'t decode the string.'));
 
-                return $decstr;
+                return null;
             }
 
             if (($neg_val = ($key_found_pos - $knti)) < 0) {

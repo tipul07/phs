@@ -6,6 +6,7 @@ use phs\PHS_Crypt;
 use phs\libraries\PHS_Logger;
 use phs\libraries\PHS_Params;
 use phs\libraries\PHS_Plugin;
+use phs\plugins\phs_libs\actions\PHS_Action_Qr;
 use phs\plugins\phs_libs\libraries\Phs_qr_code;
 
 class PHS_Plugin_Phs_libs extends PHS_Plugin
@@ -120,7 +121,7 @@ class PHS_Plugin_Phs_libs extends PHS_Plugin
         return $return_arr;
     }
 
-    public function generate_qr_code_img_url(string $url, ?array $options = null): ?array
+    public function generate_qr_code_img_url(string $url, array $options = []): ?array
     {
         $this->reset_error();
 
@@ -134,8 +135,7 @@ class PHS_Plugin_Phs_libs extends PHS_Plugin
         $return_arr['token'] = $token;
         $return_arr['route'] = ['p' => 'phs_libs', 'a' => 'qr'];
         $return_arr['args'] = [self::QR_PARAM_NAME => $token];
-        $return_arr['url'] = PHS::url($return_arr['route']);
-        $return_arr['full_url'] = PHS::url($return_arr['route'], $return_arr['args']);
+        $return_arr['full_url'] = PHS::url(PHS_Action_Qr::class, $return_arr['args']);
 
         return $return_arr;
     }
@@ -213,15 +213,14 @@ class PHS_Plugin_Phs_libs extends PHS_Plugin
         return true;
     }
 
-    private function _generate_qr_code_img_url_token(string $url, ?array $options = null): ?string
+    private function _generate_qr_code_img_url_token(string $url, array $options = []): ?string
     {
-        if (empty($url)) {
+        if (!$url) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Please provide an URL for QR code.'));
 
             return null;
         }
 
-        $options ??= [];
         $options['link_expiration_seconds'] = (int)($options['link_expiration_seconds'] ?? 0);
         $options['for_account_id'] = (int)($options['for_account_id'] ?? 0);
         // Image expiration (images will be deleted by agent job)
@@ -246,7 +245,7 @@ class PHS_Plugin_Phs_libs extends PHS_Plugin
         $json_arr[] = $url;
 
         if (!($token_json = @json_encode($json_arr))
-         || !($token = PHS_Crypt::quick_encode($token_json))) {
+            || !($token = PHS_Crypt::quick_encode($token_json))) {
             return null;
         }
 

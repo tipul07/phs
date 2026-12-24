@@ -43,7 +43,7 @@ class PHS_Action_Edit extends PHS_Action
         }
 
         $tid = PHS_Params::_gp('tid', PHS_Params::T_INT);
-        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_ASIS);
+        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_STRING);
 
         if (!$tid
             || !($tenant_arr = $tenants_model->get_details($tid))) {

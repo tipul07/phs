@@ -10,11 +10,15 @@ use phs\libraries\PHS_Logger;
 use phs\system\core\views\PHS_View;
 use phs\libraries\PHS_Notifications;
 use phs\plugins\accounts\PHS_Plugin_Accounts;
+use phs\plugins\accounts\actions\PHS_Action_Login;
 use phs\plugins\accounts\models\PHS_Model_Accounts;
 use phs\plugins\phs_security\PHS_Plugin_Phs_security;
 use phs\system\core\events\layout\PHS_Event_Template;
+use phs\plugins\accounts\actions\tfa\PHS_Action_Setup;
+use phs\plugins\accounts\actions\tfa\PHS_Action_Verify;
 use phs\plugins\accounts\models\PHS_Model_Accounts_tfa;
-use phs\plugins\phs_security\libraries\Phs_security_headers;
+use phs\plugins\accounts\actions\PHS_Action_Change_password;
+use phs\plugins\phs_security\libraries\PHS_Library_Security_headers;
 
 class PHS_Scope_Web extends PHS_Scope
 {
@@ -46,9 +50,9 @@ class PHS_Scope_Web extends PHS_Scope
                 : PHS::current_url();
 
             if ($this->_should_setup_tfa_for_account()) {
-                $action_result['redirect_to_url'] = PHS::url(['p' => 'accounts', 'a' => 'setup', 'ad' => 'tfa'], $args);
+                $action_result['redirect_to_url'] = PHS::url(PHS_Action_Setup::class, $args);
             } else {
-                $action_result['redirect_to_url'] = PHS::url(['p' => 'accounts', 'a' => 'verify', 'ad' => 'tfa'], $args);
+                $action_result['redirect_to_url'] = PHS::url(PHS_Action_Verify::class, $args);
             }
         } elseif (!$should_be_in_tfa_flow
                   && ($expiration_arr = $this->_password_expired_for_current_account())) {
@@ -60,20 +64,20 @@ class PHS_Scope_Web extends PHS_Scope
                 PHS_Notifications::add_warning_notice(
                     $this->_pt('Your password expired %s ago. For security reasons, please <a href="%s">change your password</a>.',
                         PHS_Utils::parse_period($expiration_arr['expired_for_seconds']),
-                        PHS::url(['p' => 'accounts', 'a' => 'change_password'], ['password_expired' => 1])),
+                        PHS::url(PHS_Action_Change_password::class, ['password_expired' => 1])),
                 );
             }
 
             if (empty($expiration_arr['show_only_warning'])
                 && $action_obj
                 && !$in_special_page) {
-                $action_result['redirect_to_url'] = PHS::url(['p' => 'accounts', 'a' => 'change_password'], ['password_expired' => 1]);
+                $action_result['redirect_to_url'] = PHS::url(PHS_Action_Change_password::class, ['password_expired' => 1]);
             }
         }
 
         if (!empty($action_result['request_login'])) {
             $action_result['redirect_to_url'] = PHS::url(
-                ['p' => 'accounts', 'a' => 'login'],
+                PHS_Action_Login::class,
                 ['back_page' => !empty($action_result['redirect_to_url']) ? $action_result['redirect_to_url'] : PHS::current_url()],
             );
         }
@@ -121,10 +125,10 @@ class PHS_Scope_Web extends PHS_Scope
             $result_headers['X-Powered-By'] = 'PHS-'.PHS_VERSION;
 
             if (!($security_plugin = PHS_Plugin_Phs_security::get_instance())
-               || !($headers_lib = Phs_security_headers::get_instance())) {
+                || !($headers_lib = PHS_Library_Security_headers::get_instance())) {
                 self::st_reset_error();
             } elseif ($security_plugin->security_headers_are_enabled()
-                     && ($headers_arr = $headers_lib->get_security_headers_for_response())) {
+                      && ($headers_arr = $headers_lib->get_security_headers_for_response())) {
                 $result_headers = self::merge_array_assoc($result_headers, $headers_arr);
             }
 

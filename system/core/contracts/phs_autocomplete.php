@@ -33,7 +33,7 @@ class PHS_Contract_Autocomplete extends PHS_Contract
                     'listing_title_html' => [
                         'title'       => 'Text as HTML to be put in the list',
                         'description' => 'HTML text to be presented as option to be selected in items list',
-                        'type'        => PHS_Params::T_ASIS,
+                        'type'        => PHS_Params::T_STRING,
                         'default'     => '',
                     ],
                     'input_title' => [

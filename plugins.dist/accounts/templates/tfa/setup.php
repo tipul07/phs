@@ -3,6 +3,7 @@
 
 use phs\PHS;
 use phs\libraries\PHS_Utils;
+use phs\plugins\accounts\actions\tfa\PHS_Action_Setup;
 
 /** @var \phs\plugins\phs_libs\PHS_Plugin_Phs_libs $libs_plugin */
 /** @var \phs\plugins\accounts\PHS_Plugin_Accounts $accounts_plugin */
@@ -14,19 +15,11 @@ if (!($libs_plugin = $this->view_var('libs_plugin'))
     return $this->_pt('Error loading required resources.');
 }
 
-if (!($setup_completed = $this->view_var('setup_completed'))) {
-    $setup_completed = false;
-}
-
-if (!($tfa_arr = $this->view_var('tfa_data'))) {
-    $tfa_arr = null;
-}
-if (!($device_session_length = $this->view_var('device_session_length'))) {
-    $device_session_length = 0;
-}
+$setup_completed = $this->view_var('setup_completed') ?: false;
+$tfa_arr = $this->view_var('tfa_data');
+$device_session_length = $this->view_var('device_session_length') ?: 0;
 ?>
-<form id="tfa_setup" name="tfa_setup" method="post"
-      action="<?php echo PHS::url(['p' => 'accounts', 'a' => 'setup', 'ad' => 'tfa']); ?>">
+<form id="tfa_setup" name="tfa_setup" method="post" action="<?php echo PHS::url(PHS_Action_Setup::class); ?>">
     <input type="hidden" name="foobar" value="1" />
     <?php
     if (!empty($back_page)) {
@@ -41,10 +34,9 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
         </section>
 
         <?php
-    if (empty($tfa_arr)
-        || !$setup_completed) {
+    if (!$tfa_arr || !$setup_completed) {
         ?>
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <p class="text-center"><?php echo $this->_pt('You are setting up two factor authentication for account %s.',
                         '<strong>'.$this->view_var('nick').'</strong>'); ?></p>
@@ -60,7 +52,7 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
 
             <?php echo $this->sub_view('tfa/setup_details'); ?>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <label for="tfa_code" class="col-sm-2 col-form-label"><?php echo $this->_pt('Verification Code'); ?></label>
                 <div class="col-sm-10">
                     <input type="text" id="tfa_code" name="tfa_code" autocomplete="tfa_code" class="form-control"
@@ -71,7 +63,7 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
             <?php
         if ($device_session_length) {
             ?>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="remember_device" name="remember_device"
@@ -88,7 +80,7 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
         }
         ?>
 
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <input type="submit" id="do_submit" name="do_submit"
                            class="btn btn-primary submit-protection ignore_hidden_required"
@@ -98,7 +90,7 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
             <?php
     } elseif (!($recovery_codes = $tfa_model->get_recovery_codes($tfa_arr))) {
         ?>
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <p><?php echo $this->_pt('Error obtaining two factor authentication recovery codes. Please refresh the page.'); ?></p>
                 </div>
@@ -114,18 +106,18 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
             }
         ?>
             </ul>
-            <div class="form-group row">
+            <div class="mb-2 row">
                 <div class="col-sm-12">
                     <p><?php echo $this->_pt('Please download your recovery codes and store them somewhere safe.'); ?></p>
                 </div>
             </div>
-            <div class="form-group row" id="download_button_section">
+            <div class="mb-2 row" id="download_button_section">
                 <input type="submit" id="do_download_codes" name="do_download_codes"
                        onclick="start_download()"
                        class="btn btn-primary ignore_hidden_required"
                        value="<?php echo $this->_pte('Download Recovery Codes'); ?>" />
             </div>
-            <div class="form-group row" id="downloading_section" style="display:none;">
+            <div class="mb-2 row" id="downloading_section" style="display:none;">
                 <div class="col-sm-12">
                     <p><?php echo $this->_pt('Downloading file. Please wait...'); ?></p>
                     <p><?php echo $this->_pt('After download finishes, you can continue browsing the site.'); ?></p>
@@ -136,8 +128,8 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
             <script>
             function start_download()
             {
-                $("#download_button_section").hide();
-                $("#downloading_section").show();
+                PHS_JSEN.hide("download_button_section");
+                PHS_JSEN.show("downloading_section");
             }
             </script>
             <?php

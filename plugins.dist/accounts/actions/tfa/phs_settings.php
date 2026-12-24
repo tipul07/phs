@@ -58,7 +58,7 @@ class PHS_Action_Settings extends PHS_Action
         }
 
         $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
-        $tfa_code = PHS_Params::_p('tfa_code', PHS_Params::T_ASIS);
+        $tfa_code = PHS_Params::_p('tfa_code', PHS_Params::T_STRING);
 
         $do_download_codes = PHS_Params::_p('do_download_codes');
         $do_cancel_tfa = PHS_Params::_p('do_cancel_tfa');

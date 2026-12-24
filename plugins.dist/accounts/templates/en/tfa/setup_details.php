@@ -7,7 +7,7 @@ if (!($qr_code_url = $this->view_var('qr_code_url'))) {
 <div class="form-group row">
     <div class="col-sm-12">
         <p>In order to strengthen your account security, it is recommended that you set up Two-Factor Authentication.</p>
-        <p><a href="https://en.wikipedia.org/wiki/Help:Two-factor_authentication" target="_blank">What Two-Factor Authentication (TFA) means?</a></p>
+        <p><a href="https://en.wikipedia.org/wiki/Multi-factor_authentication" target="_blank">What Two-Factor Authentication (TFA) means?</a></p>
     </div>
 </div>
 

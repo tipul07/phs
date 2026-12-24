@@ -16,12 +16,8 @@ if (!($libs_plugin = $this->view_var('libs_plugin'))
     return $this->_pt('Error loading required resources.');
 }
 
-if (!($back_page = $this->view_var('back_page'))) {
-    $back_page = '';
-}
-if (!($device_session_length = $this->view_var('device_session_length'))) {
-    $device_session_length = 0;
-}
+$back_page = $this->view_var('back_page');
+$device_session_length = $this->view_var('device_session_length') ?: 0;
 ?>
 <div class="form_container">
 
@@ -34,7 +30,7 @@ if (!($device_session_length = $this->view_var('device_session_length'))) {
               action="<?php echo PHS::url(PHS_Action_Verify::class); ?>">
             <input type="hidden" name="foobar" value="1" />
             <?php
-            if (!empty($back_page)) {
+            if ($back_page) {
                 ?><input type="hidden" name="back_page" value="<?php echo form_str(safe_url($back_page)); ?>" /><?php
             }
 ?>
@@ -103,7 +99,7 @@ if ($device_session_length) {
               action="<?php echo PHS::url(PHS_Action_Verify::class); ?>">
             <input type="hidden" name="foobar" value="1" />
             <?php
-if (!empty($back_page)) {
+if ($back_page) {
     ?><input type="hidden" name="back_page" value="<?php echo form_str(safe_url($back_page)); ?>" /><?php
 }
 ?>
@@ -164,14 +160,14 @@ if ($device_session_length) {
 <script>
 function start_recovery_check()
 {
-    $("#code_verification_section").hide();
-    $("#recovery_button_section").hide();
-    $("#recovery_section").show();
+    PHS_JSEN.hide('code_verification_section');
+    PHS_JSEN.hide('recovery_button_section');
+    PHS_JSEN.show('recovery_section');
 }
 function cancel_recovery_check()
 {
-    $("#code_verification_section").show();
-    $("#recovery_button_section").show();
-    $("#recovery_section").hide();
+    PHS_JSEN.show('code_verification_section');
+    PHS_JSEN.show('recovery_button_section');
+    PHS_JSEN.hide('recovery_section');
 }
 </script>

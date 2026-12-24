@@ -48,7 +48,7 @@ class PHS_Action_Role_edit extends PHS_Action
         }
 
         $rid = PHS_Params::_gp('rid', PHS_Params::T_INT);
-        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_ASIS);
+        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_STRING);
 
         if (empty($rid)
          || !($role_arr = $roles_model->get_details($rid))

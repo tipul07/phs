@@ -3,10 +3,14 @@ namespace phs\plugins\phs_security;
 
 use phs\libraries\PHS_Params;
 use phs\libraries\PHS_Plugin;
-use phs\plugins\phs_security\libraries\Phs_security_headers;
+use phs\system\core\attributes\PHS_Dependency;
+use phs\plugins\phs_security\libraries\PHS_Library_Security_headers;
 
 class PHS_Plugin_Phs_security extends PHS_Plugin
 {
+    #[PHS_Dependency]
+    private ?PHS_Library_Security_headers $_headers_lib = null;
+
     /**
      * @inheritdoc
      */
@@ -59,15 +63,9 @@ class PHS_Plugin_Phs_security extends PHS_Plugin
 
     public function plugin_settings_display_security_headers($params): string
     {
-        // Load ekyc instance to make sure ekyc is bootstrapped
-        if (!($headers_lib = Phs_security_headers::get_instance())) {
-            return 'Error rendering settings field.';
-        }
-
-        $data_arr = [];
-        $data_arr['headers_definition'] = $headers_lib->get_security_headers_definition();
-        $data_arr['current_settings'] = $this->get_plugin_settings();
-
-        return $this->quick_render_template_for_buffer('plugin_headers_settings', $data_arr);
+        return $this->quick_render_template_for_buffer('plugin_headers_settings', [
+            'headers_definition' => $this->_headers_lib->get_security_headers_definition(),
+            'current_settings'   => $this->get_plugin_settings(),
+        ]);
     }
 }

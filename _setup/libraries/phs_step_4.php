@@ -84,8 +84,8 @@ class PHS_Step_4 extends PHS_Step
         $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
         $phs_show_v1 = PHS_Params::_p('phs_show_v1', PHS_Params::T_INT);
         $do_generate_keys = PHS_Params::_p('do_generate_keys', PHS_Params::T_INT);
-        $phs_crypt_sodium_key = PHS_Params::_p('phs_crypt_sodium_key', PHS_Params::T_ASIS);
-        $phs_crypt_key = PHS_Params::_p('phs_crypt_key', PHS_Params::T_ASIS);
+        $phs_crypt_sodium_key = PHS_Params::_p('phs_crypt_sodium_key', PHS_Params::T_STRING);
+        $phs_crypt_key = PHS_Params::_p('phs_crypt_key', PHS_Params::T_STRING);
         $phs_crypt_internal_keys_arr = PHS_Params::_p('phs_crypt_internal_keys_arr', PHS_Params::T_ARRAY, ['type' => PHS_Params::T_NOHTML]);
 
         $do_submit = PHS_Params::_p('do_submit', PHS_Params::T_NOHTML);

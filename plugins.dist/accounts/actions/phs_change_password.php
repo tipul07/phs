@@ -96,9 +96,9 @@ class PHS_Action_Change_password extends PHS_Action
         }
 
         $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
-        $pass = PHS_Params::_p('pass', PHS_Params::T_ASIS);
-        $pass1 = PHS_Params::_p('pass1', PHS_Params::T_ASIS);
-        $pass2 = PHS_Params::_p('pass2', PHS_Params::T_ASIS);
+        $pass = PHS_Params::_p('pass', PHS_Params::T_STRING);
+        $pass1 = PHS_Params::_p('pass1', PHS_Params::T_STRING);
+        $pass2 = PHS_Params::_p('pass2', PHS_Params::T_STRING);
 
         $do_submit = PHS_Params::_p('do_submit');
 

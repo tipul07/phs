@@ -29,6 +29,9 @@ class PHS_Model_Accounts_tfa extends PHS_Model
     #[PHS_Dependency]
     private ?PHS_Model_Accounts $_accounts_model = null;
 
+    #[PHS_Dependency]
+    private ?PHS_Plugin_Phs_libs $_phs_libs_plugin = null;
+
     private static array $SECRET_CHARS_ARR = [
         'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H',
         'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P',
@@ -474,12 +477,6 @@ class PHS_Model_Accounts_tfa extends PHS_Model
 
         $params['link_expiration_seconds'] = (int)($params['link_expiration_seconds'] ?? 60);
 
-        if (!($libs_plugin = PHS_Plugin_Phs_libs::get_instance())) {
-            $this->set_error(self::ERR_DEPENDENCIES, $this->_pt('Error loading required resources.'));
-
-            return null;
-        }
-
         if (!($account_arr = $this->_accounts_model->data_to_array($account_data))
             || $this->_accounts_model->is_deleted($account_arr)) {
             $this->set_error(self::ERR_PARAMETERS, $this->_pt('Account not found in database.'));
@@ -510,8 +507,8 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         // Image expiration, doesn't affect QR code functionality
         $link_params['expiration_hours'] = 24;
 
-        if (!($setup_url = $libs_plugin->generate_qr_code_img_url($tfa_url, $link_params))) {
-            $this->copy_or_set_error($libs_plugin,
+        if (!($setup_url = $this->_phs_libs_plugin->generate_qr_code_img_url($tfa_url, $link_params))) {
+            $this->copy_or_set_error($this->_phs_libs_plugin,
                 self::ERR_FUNCTIONALITY, $this->_pt('Error generating two factor authentication setup link.'));
 
             return null;
@@ -522,7 +519,7 @@ class PHS_Model_Accounts_tfa extends PHS_Model
 
         return [
             'url'      => $setup_url,
-            'tfa_data' => $tfa_arr ?? null,
+            'tfa_data' => $tfa_arr,
         ];
     }
 
@@ -884,11 +881,6 @@ class PHS_Model_Accounts_tfa extends PHS_Model
         return $encoded_val;
     }
 
-    /**
-     * @param int|array $account_data
-     *
-     * @return null|string
-     */
     private function _get_tfa_otp_url(int | array | PHS_Record_data $account_data): ?string
     {
         $this->reset_error();

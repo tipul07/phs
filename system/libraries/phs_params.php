@@ -5,7 +5,7 @@ class PHS_Params
 {
     public const T_ASIS = 1, T_INT = 2, T_FLOAT = 3, T_ALPHANUM = 4, T_SAFEHTML = 5, T_NOHTML = 6, T_EMAIL = 7,
         T_REMSQL_CHARS = 8, T_ARRAY = 9, T_DATE = 10, T_URL = 11, T_BOOL = 12, T_NUMERIC_BOOL = 13, T_TIMESTAMP = 14,
-        T_GUID = 15;
+        T_GUID = 15, T_STRING = 16;
 
     public const FLOAT_PRECISION = 10;
 
@@ -19,7 +19,7 @@ class PHS_Params
         return [
             self::T_ASIS, self::T_INT, self::T_FLOAT, self::T_ALPHANUM, self::T_SAFEHTML, self::T_NOHTML, self::T_EMAIL,
             self::T_REMSQL_CHARS, self::T_ARRAY, self::T_DATE, self::T_URL, self::T_BOOL, self::T_NUMERIC_BOOL,
-            self::T_TIMESTAMP, self::T_GUID,
+            self::T_TIMESTAMP, self::T_GUID, self::T_STRING,
         ];
     }
 
@@ -41,6 +41,7 @@ class PHS_Params
             self::T_TIMESTAMP => !empty($val) && (is_numeric($val) || @strtotime($val) !== false),
             self::T_URL       => preg_match(self::REGEX_URL, $val),
             self::T_GUID      => preg_match(self::REGEX_GUID, $val),
+            self::T_STRING    => is_string($val),
         };
     }
 
@@ -62,6 +63,16 @@ class PHS_Params
         switch ($type) {
             default:
             case self::T_ASIS:
+                return $val;
+            case self::T_STRING:
+                if (!is_string($val)) {
+                    if (is_scalar($val)) {
+                        $val = (string)$val;
+                    } else {
+                        $val = '';
+                    }
+                }
+
                 return $val;
             case self::T_INT:
                 // Make sure we trim

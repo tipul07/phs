@@ -151,14 +151,14 @@ class PHS_Plugin_Accounts extends PHS_Plugin
                     'password_regexp' => [
                         'display_name'           => $this->_pt('Password reg-exp'),
                         'display_hint'           => $this->_pt('If provided, all passwords have to pass this regular expression. Previous created accounts will not be affected by this. Please use / as preg_match delimiter.'),
-                        'type'                   => PHS_Params::T_ASIS,
+                        'type'                   => PHS_Params::T_STRING,
                         'default'                => '',
                         'only_main_tenant_value' => true,
                     ],
                     'password_regexp_explanation' => [
                         'display_name'           => $this->_pt('Password explanation'),
                         'display_hint'           => $this->_pt('Explain password rules (if required) in a friendly text (eg. Password should contain lower and upper chars, with at least one digit, etc) This will pass translation as string to be available in other languages.'),
-                        'type'                   => PHS_Params::T_ASIS,
+                        'type'                   => PHS_Params::T_STRING,
                         'default'                => '',
                         'only_main_tenant_value' => true,
                     ],
@@ -652,7 +652,7 @@ class PHS_Plugin_Accounts extends PHS_Plugin
 
         // 0 means it doesn't expire
         $params['link_expire_seconds'] = (int)($params['link_expire_seconds'] ?? 0);
-        $params['usages'] = (int)($params['usages'] ?? 5);
+        $params['usages'] = (int)($params['usages'] ?? 10);
 
         if ($reason === null) {
             $reason = self::CONF_REASON_ACTIVATION;

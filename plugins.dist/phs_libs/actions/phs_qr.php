@@ -43,6 +43,11 @@ class PHS_Action_Qr extends PHS_Action
         @header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
         @header('Pragma: public');
 
+        $details_arr['qr_options'] = ($details_arr['qr_options'] ?? []) ?: [];
+        if (!is_array($details_arr['qr_options'])) {
+            $details_arr['qr_options'] = [];
+        }
+
         if (!($result = $this->_qr_code_lib->render_url_to_output($details_arr['url'], $details_arr['qr_options']))) {
             echo $this->_qr_code_lib->get_simple_error_message($this->_pt('Error rendering QR code.'));
             exit;

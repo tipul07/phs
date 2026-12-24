@@ -9,8 +9,9 @@ use phs\libraries\PHS_Hooks;
 use phs\libraries\PHS_Params;
 use phs\libraries\PHS_Notifications;
 use phs\system\core\models\PHS_Model_Api_monitor;
+use phs\plugins\accounts\actions\PHS_Action_Login;
 use phs\plugins\phs_security\PHS_Plugin_Phs_security;
-use phs\plugins\phs_security\libraries\Phs_security_headers;
+use phs\plugins\phs_security\libraries\PHS_Library_Security_headers;
 
 class PHS_Scope_Ajax extends PHS_Scope
 {
@@ -53,7 +54,7 @@ class PHS_Scope_Ajax extends PHS_Scope
                 $args['back_page'] = PHS::url();
             }
 
-            $action_result['redirect_to_url'] = PHS::url(['p' => 'accounts', 'a' => 'login'], $args);
+            $action_result['redirect_to_url'] = PHS::url(PHS_Action_Login::class, $args);
         }
 
         // send custom headers as we will echo page content here...
@@ -76,9 +77,9 @@ class PHS_Scope_Ajax extends PHS_Scope
             $result_headers['X-Powered-By'] = 'PHS-'.PHS_VERSION;
 
             if (($security_plugin = PHS_Plugin_Phs_security::get_instance())
-               && $security_plugin->security_headers_are_enabled()
-               && ($headers_lib = Phs_security_headers::get_instance())
-               && ($headers_arr = $headers_lib->get_security_headers_for_response())) {
+                && $security_plugin->security_headers_are_enabled()
+                && ($headers_lib = PHS_Library_Security_headers::get_instance())
+                && ($headers_arr = $headers_lib->get_security_headers_for_response())) {
                 $result_headers = self::merge_array_assoc($result_headers, $headers_arr);
             }
 

@@ -936,10 +936,10 @@ class PHS_Action_List extends PHS_Action_Generic_list
                     source_obj: "phs_httpcalls_view_payload",
                     source_not_cloned: true,
                     onsuccess: () => {
-                        $('#phs_httpcalls_view_payload').show();
+                        PHS_JSEN.show("phs_httpcalls_view_payload");
                     },
                     onclose: () => {
-                        $('#phs_httpcalls_view_payload').hide();
+                        PHS_JSEN.hide("phs_httpcalls_view_payload");
                     }
                 });
 
@@ -947,25 +947,12 @@ class PHS_Action_List extends PHS_Action_Generic_list
             }
             function closing_phs_httpcalls_list_open_payload(id)
             {
-                const container_obj = $("#phs_httpcalls_list_open_payload_pretty_" + id);
-                if( !container_obj ) {
-                    return;
-                }
-
-                container_obj.hide();
+                PHS_JSEN.hide("phs_httpcalls_list_open_payload_pretty_" + id);
             }
             function phs_httpcalls_cancel_edit_payload()
             {
-                const uneditable_wrapper = $('#phs_httpcalls_payload_uneditable_wrapper');
-                const editable_wrapper = $('#phs_httpcalls_payload_editable_wrapper');
-
-                if (uneditable_wrapper.length) {
-                    uneditable_wrapper.show();
-                }
-
-                if (editable_wrapper.length) {
-                    editable_wrapper.hide();
-                }
+                PHS_JSEN.show("phs_httpcalls_payload_uneditable_wrapper");
+                PHS_JSEN.hide("phs_httpcalls_payload_editable_wrapper");
             }
 
             function phs_httpcalls_record_error_message( id )
@@ -993,12 +980,7 @@ class PHS_Action_List extends PHS_Action_Generic_list
             }
             function phs_httpcalls_record_error_message_close(id)
             {
-                const container_obj = $("#phs_httpcalls_record_error_message_" + id);
-                if( !container_obj ) {
-                    return;
-                }
-
-                container_obj.hide();
+                PHS_JSEN.hide("phs_httpcalls_record_error_message_" + id);
             }
 
             function phs_httpcalls_record_settings( id )
@@ -1026,12 +1008,7 @@ class PHS_Action_List extends PHS_Action_Generic_list
             }
             function phs_httpcalls_record_settings_close(id)
             {
-                const container_obj = $("#phs_httpcalls_record_settings_" + id);
-                if( !container_obj ) {
-                    return;
-                }
-
-                container_obj.hide();
+                PHS_JSEN.hide("phs_httpcalls_record_settings_" + id);
             }
 
             function phs_httpcalls_view_requests( id )
@@ -1138,16 +1115,8 @@ class PHS_Action_List extends PHS_Action_Generic_list
         <script type="text/javascript">
             function phs_httpcalls_payload_make_editable()
             {
-                const uneditable_wrapper = $('#phs_httpcalls_payload_uneditable_wrapper');
-                const editable_wrapper = $('#phs_httpcalls_payload_editable_wrapper');
-
-                if (uneditable_wrapper.length) {
-                    uneditable_wrapper.hide();
-                }
-
-                if (editable_wrapper.length) {
-                    editable_wrapper.show();
-                }
+                PHS_JSEN.hide("phs_httpcalls_payload_uneditable_wrapper");
+                PHS_JSEN.show("phs_httpcalls_payload_editable_wrapper");
             }
         </script>
         <div style="display: none;" id="phs_httpcalls_view_payload">

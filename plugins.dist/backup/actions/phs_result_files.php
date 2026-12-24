@@ -55,7 +55,7 @@ class PHS_Action_Result_files extends PHS_Action
         }
 
         $result_id = PHS_Params::_gp('result_id', PHS_Params::T_INT);
-        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_ASIS);
+        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_STRING);
         $action = PHS_Params::_gp('action', PHS_Params::T_NOHTML);
         $brfid = PHS_Params::_gp('brfid', PHS_Params::T_INT);
 

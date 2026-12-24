@@ -40,7 +40,7 @@ class PHS_Action_Bb_editor_preview extends PHS_Action
             return $action_result;
         }
 
-        $body = PHS_Params::_p('body', PHS_Params::T_ASIS);
+        $body = PHS_Params::_p('body', PHS_Params::T_STRING);
 
         $data = [
             'bb_text'     => $bbcode_obj->bb_to_html($body),

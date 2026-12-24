@@ -52,8 +52,6 @@ class PHS_Library_Email extends PHS_Library_instantiable
 
     private array $_email_vars = [];
 
-    private bool $_enriched_vars = false;
-
     public function subject(string $subject): self
     {
         $this->_subject = $subject;
@@ -367,23 +365,11 @@ class PHS_Library_Email extends PHS_Library_instantiable
         $email_text_body = str_replace("\n\n\n", "\n\n", strip_tags(preg_replace("/[\r\n]+/", "\n",
             str_ireplace(['<p>', '</p>'], "\n", preg_replace('/\<br(\s*)?\/?\>/i', "\n", $email_html_body)))));
 
-        if (!($event_obj = PHS_Event_Emails_send::trigger([
-            'force_language' => $this->_force_language,
-            'to'             => $this->_to,
-            'to_name'        => $this->_to_name,
-            'from_name'      => $this->_from_name,
-            'from_email'     => $this->_from_email,
-            'reply_name'     => $this->_reply_name,
-            'reply_email'    => $this->_reply_email,
-            'subject'        => $this->_subject,
+        $event_input = $this->email_details();
+        $event_input['email_html_body'] = $email_html_body;
+        $event_input['email_text_body'] = $email_text_body;
 
-            'with_priority'   => $this->_with_priority,
-            'custom_headers'  => $this->_custom_headers,
-            'email_html_body' => $email_html_body,
-            'email_text_body' => $email_text_body,
-
-            'attachments' => $this->_attach_files,
-        ]))) {
+        if (!($event_obj = PHS_Event_Emails_send::trigger($event_input))) {
             if (self::st_has_error()) {
                 $this->copy_static_error(self::ERR_SEND);
             } elseif ($event_obj->has_error()) {
@@ -411,16 +397,30 @@ class PHS_Library_Email extends PHS_Library_instantiable
         return true;
     }
 
+    public function email_details(): array
+    {
+        return [
+            'force_language' => $this->_force_language,
+            'to'             => $this->_to,
+            'to_name'        => $this->_to_name,
+            'from_name'      => $this->_from_name,
+            'from_email'     => $this->_from_email,
+            'reply_name'     => $this->_reply_name,
+            'reply_email'    => $this->_reply_email,
+            'subject'        => $this->_subject,
+
+            'with_priority'  => $this->_with_priority,
+            'custom_headers' => $this->_custom_headers,
+
+            'attachments' => $this->_attach_files,
+        ];
+    }
+
     public function get_email_vars(): array
     {
-        if ($this->_enriched_vars) {
-            return $this->_email_vars;
+        if (($result_vars = PHS_Event_Emails_settings::get_settings('email_vars'))) {
+            $this->_email_vars = array_merge($this->_email_vars, $result_vars);
         }
-
-        $this->_email_vars = array_merge(
-            $this->_email_vars,
-            PHS_Event_Emails_settings::get_settings('email_vars') ?: [],
-        );
 
         return $this->_email_vars;
     }

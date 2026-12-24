@@ -66,6 +66,20 @@ if (typeof PHS_JSEN === 'undefined' || !PHS_JSEN) {
             return keys;
         },
 
+        hide: function(obj_id) {
+            const obj = document.getElementById(obj_id);
+            if(obj) {
+                obj.style.display = 'none';
+            }
+        },
+
+        show: function(obj_id) {
+            const obj = document.getElementById(obj_id);
+            if(obj) {
+                obj.style.display = 'block';
+            }
+        },
+
         objects_are_equal: function ( object1, object2 ) {
             let obj1_empty = true, obj2_empty = true;
             if( (obj1_empty = (typeof object1 === "undefined" || object1 == null))

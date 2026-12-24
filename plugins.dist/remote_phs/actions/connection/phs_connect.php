@@ -30,7 +30,7 @@ class PHS_Action_Connect extends PHS_Api_action
 
         $remote_id = $this->request_var('remote_id', PHS_Params::T_INT, 0);
         $remote_www = $this->request_var('remote_www', PHS_Params::T_NOHTML, '');
-        $crypt_key = $this->request_var('crypt_key', PHS_Params::T_ASIS, '');
+        $crypt_key = $this->request_var('crypt_key', PHS_Params::T_STRING, '');
         $crypt_internal_keys = $this->request_var('crypt_internal_keys', PHS_Params::T_ARRAY, [], ['type' => PHS_Params::T_NOHTML]);
 
         if (!$remote_www

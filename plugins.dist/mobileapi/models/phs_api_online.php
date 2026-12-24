@@ -1450,7 +1450,7 @@ class PHS_Model_Api_online extends PHS_Model
             ],
             'device_token' => [
                 'key'      => 'device_token',
-                'type'     => PHS_Params::T_ASIS,
+                'type'     => PHS_Params::T_STRING,
                 'key_type' => $mobileapi_plugin::API_KEY_BOTH,
             ],
             'source' => [

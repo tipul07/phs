@@ -60,12 +60,12 @@ final class PHS_Session extends PHS_Registry
     public static function _d($key = null)
     {
         if (PHS::prevent_session()
-         || (!self::is_started() && !self::start())) {
+            || (!self::is_started() && !self::start())) {
             return null;
         }
 
         if (!($sess_arr = self::get_data(self::SESS_DATA))
-         || !is_array($sess_arr)) {
+            || !is_array($sess_arr)) {
             $sess_arr = [];
         }
 
@@ -89,12 +89,12 @@ final class PHS_Session extends PHS_Registry
     public static function _g($key = null)
     {
         if (PHS::prevent_session()
-         || (!self::is_started() && !self::start())) {
+            || (!self::is_started() && !self::start())) {
             return null;
         }
 
         if (!($sess_arr = self::get_data(self::SESS_DATA))
-         || !is_array($sess_arr)) {
+            || !is_array($sess_arr)) {
             $sess_arr = [];
         }
 
@@ -116,12 +116,12 @@ final class PHS_Session extends PHS_Registry
     public static function _s(string $key, string $val): bool
     {
         if (PHS::prevent_session()
-         || (!self::is_started() && !self::start())) {
+            || (!self::is_started() && !self::start())) {
             return false;
         }
 
         if (!($sess_arr = self::get_data(self::SESS_DATA))
-         || !is_array($sess_arr)) {
+            || !is_array($sess_arr)) {
             $sess_arr = [];
         }
 
@@ -391,15 +391,13 @@ final class PHS_Session extends PHS_Registry
 
     public static function get_id(): ?string
     {
-        return PHS::prevent_session()
-            ? null
-            : (@session_id() ?: null);
+        return PHS::prevent_session() ? null : (@session_id() ?: null);
     }
 
     public static function resume_session(string $id): ?bool
     {
         if (PHS::prevent_session()
-           || !self::safe_session_id($id)) {
+            || !self::safe_session_id($id)) {
             return null;
         }
 
@@ -414,7 +412,7 @@ final class PHS_Session extends PHS_Registry
     public static function safe_session_id($id): ?string
     {
         if (empty($id) || !is_string($id)
-         || !preg_match('/^[-,a-zA-Z0-9]{1,128}$/', $id)) {
+            || !preg_match('/^[-,a-zA-Z0-9]{1,128}$/', $id)) {
             return null;
         }
 
@@ -429,9 +427,9 @@ final class PHS_Session extends PHS_Registry
     public static function get_session_id_dir_as_array($id): array
     {
         if (empty($id) || !is_string($id)
-         || !self::safe_session_id($id)
-         || !($return_arr = @str_split($id, self::SESS_DIR_LENGTH))
-         || !is_array($return_arr)) {
+            || !self::safe_session_id($id)
+            || !($return_arr = @str_split($id, self::SESS_DIR_LENGTH))
+            || !is_array($return_arr)) {
             return [];
         }
 
@@ -450,7 +448,7 @@ final class PHS_Session extends PHS_Registry
     public static function get_session_id_dir($id): string
     {
         if (empty($id) || !is_string($id)
-         || !self::safe_session_id($id)) {
+            || !self::safe_session_id($id)) {
             return '';
         }
 
@@ -509,13 +507,13 @@ final class PHS_Session extends PHS_Registry
     public static function session_close($params = false)
     {
         if (PHS::prevent_session()
-         || !self::is_started()
-         || !self::safe_session_id(@session_id())) {
+            || !self::is_started()
+            || !self::safe_session_id(@session_id())) {
             return true;
         }
 
         if (!($sess_arr = self::get_data(self::SESS_DATA))
-         || !is_array($sess_arr)) {
+            || !is_array($sess_arr)) {
             $sess_arr = [];
         }
 
@@ -551,8 +549,8 @@ final class PHS_Session extends PHS_Registry
     public static function sf_read($id)
     {
         if (PHS::prevent_session()
-         || !($sess_file = self::get_session_id_file_name($id))
-         || !@file_exists($sess_file)) {
+            || !($sess_file = self::get_session_id_file_name($id))
+            || !@file_exists($sess_file)) {
             return '';
         }
 
@@ -571,7 +569,7 @@ final class PHS_Session extends PHS_Registry
     public static function sf_write($id, $data)
     {
         if (PHS::prevent_session()
-         || !self::safe_session_id($id)) {
+            || !self::safe_session_id($id)) {
             return true;
         }
 
@@ -580,12 +578,11 @@ final class PHS_Session extends PHS_Registry
         }
 
         if (!@file_exists($sess_file)
-        && ($sess_dir = self::get_session_id_dir($id))
-        && !@is_dir($sess_dir)) {
+            && ($sess_dir = self::get_session_id_dir($id))
+            && !@is_dir($sess_dir)
             // maybe we should create directory...
-            if (!PHS_Utils::mkdir_tree($sess_dir, ['dir_mode' => 0775])) {
-                return false;
-            }
+            && !PHS_Utils::mkdir_tree($sess_dir, ['dir_mode' => 0775])) {
+            return false;
         }
 
         $retries = self::SESS_FILE_WRITE_RETRIES;
@@ -611,7 +608,7 @@ final class PHS_Session extends PHS_Registry
         }
 
         if (($sess_file = self::get_session_id_file_name($id))
-         && @file_exists($sess_file)) {
+            && @file_exists($sess_file)) {
             @unlink($sess_file);
         }
 
@@ -639,7 +636,7 @@ final class PHS_Session extends PHS_Registry
         }
 
         if (empty($sess_dir)
-         && defined('PHS_SESSION_DIR')) {
+            && defined('PHS_SESSION_DIR')) {
             $sess_dir = constant('PHS_SESSION_DIR');
         }
 
@@ -650,7 +647,7 @@ final class PHS_Session extends PHS_Registry
         $sess_dir = rtrim($sess_dir, '/\\');
 
         if ($maxlifetime === false
-        && defined('PHS_SESSION_COOKIE_LIFETIME')) {
+            && defined('PHS_SESSION_COOKIE_LIFETIME')) {
             $maxlifetime = constant('PHS_SESSION_COOKIE_LIFETIME');
         }
 
@@ -677,7 +674,7 @@ final class PHS_Session extends PHS_Registry
                 $return_arr['total']++;
 
                 if (@file_exists($file)
-                && @filemtime($file) + $maxlifetime < time()) {
+                    && @filemtime($file) + $maxlifetime < time()) {
                     @unlink($file);
 
                     $check_dir = $file;

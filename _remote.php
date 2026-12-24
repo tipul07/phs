@@ -38,7 +38,7 @@ $api_params = [];
 $vars_from_get = [PHS_Api_base::PARAM_VERSION, PHS_Api_base::PARAM_USING_REWRITE, PHS_Api_base::PARAM_WEB_SIMULATION, ];
 
 foreach ($vars_from_get as $key) {
-    if (($val = PHS_Params::_g($key, PHS_Params::T_ASIS)) !== null) {
+    if (($val = PHS_Params::_g($key, PHS_Params::T_STRING)) !== null) {
         $api_params[$key] = $val;
     }
 }

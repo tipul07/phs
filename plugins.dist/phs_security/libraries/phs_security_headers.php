@@ -1,15 +1,16 @@
 <?php
 namespace phs\plugins\phs_security\libraries;
 
-use phs\libraries\PHS_Library;
+use phs\libraries\PHS_Library_instantiable;
 use phs\system\core\attributes\PHS_Dependency;
 use phs\plugins\phs_security\PHS_Plugin_Phs_security;
 
-class Phs_security_headers extends PHS_Library
+class PHS_Library_Security_headers extends PHS_Library_instantiable
 {
     public const CONTENT_TYPE_OPTIONS = 'content_type_options', STRICT_TRANSPORT_SECURITY = 'strict_transport_security',
-        REFERRER_POLICY = 'referrer_policy', CONTENT_SECURITY_POLICY = 'content_security_policy', PERMISSIONS_POLICY = 'permissions_policy',
-        CORS_EMBEDDER_POLICY = 'cors_embedder_policy', CORS_OPENER_POLICY = 'cors_opener_policy', CORS_RESOURCE_POLICY = 'cors_resource_policy';
+        REFERRER_POLICY = 'referrer_policy', CONTENT_SECURITY_POLICY = 'content_security_policy',
+        PERMISSIONS_POLICY = 'permissions_policy', CORS_EMBEDDER_POLICY = 'cors_embedder_policy',
+        CORS_OPENER_POLICY = 'cors_opener_policy', CORS_RESOURCE_POLICY = 'cors_resource_policy';
 
     #[PHS_Dependency]
     private ?PHS_Plugin_Phs_security $_security_plugin = null;

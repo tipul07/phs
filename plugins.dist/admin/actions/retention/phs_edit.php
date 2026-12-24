@@ -50,7 +50,7 @@ class PHS_Action_Edit extends PHS_Action
         }
 
         $drid = PHS_Params::_gp('drid', PHS_Params::T_INT);
-        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_ASIS);
+        $back_page = PHS_Params::_gp('back_page', PHS_Params::T_STRING);
 
         if (!$drid
             || !($retention_arr = $retention_model->get_details($drid))) {

@@ -39,13 +39,13 @@ class PHS_Plugin_Mobileapi extends PHS_Plugin
                     'fcm_base_url' => [
                         'display_name' => 'Firebase API URL',
                         'display_hint' => 'URL where plugin will make the call to send push notifications using Firebase library.',
-                        'type'         => PHS_Params::T_ASIS,
+                        'type'         => PHS_Params::T_STRING,
                         'default'      => 'https://fcm.googleapis.com',
                     ],
                     'fcm_auth_key' => [
                         'display_name' => $this->_pt('Firebase Authentication Key'),
                         'display_hint' => $this->_pt('Key used for authentication when sending push notification using Firebase library.'),
-                        'type'         => PHS_Params::T_ASIS,
+                        'type'         => PHS_Params::T_STRING,
                         'default'      => '',
                     ],
                     'fcm_api_timeout' => [
@@ -705,7 +705,7 @@ class PHS_Plugin_Mobileapi extends PHS_Plugin
             ],
             'pass' => [
                 'key'      => 'pass',
-                'type'     => PHS_Params::T_ASIS,
+                'type'     => PHS_Params::T_STRING,
                 'default'  => '',
                 'key_type' => self::API_KEY_INPUT,
             ],

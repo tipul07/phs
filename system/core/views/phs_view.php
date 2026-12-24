@@ -718,9 +718,6 @@ class PHS_View extends PHS_Instantiable
         return null;
     }
 
-    /**
-     * @return array{"file": string, "extra_paths": array, "resource_validated": bool}
-     */
     public static function default_template_resource_arr(): array
     {
         return [
@@ -854,16 +851,16 @@ class PHS_View extends PHS_Instantiable
         }
 
         $theme_relative_dir = rtrim($theme_relative_dir, '/\\');
-        if (empty($theme_relative_dir)
-         || (!empty($theme) && !($theme = PHS::valid_theme($theme)))) {
+        if (!$theme_relative_dir
+            || ($theme && !($theme = PHS::valid_theme($theme)))) {
             return null;
         }
 
         $extra_dirs = [];
         if (defined('PHS_THEMES_WWW') && defined('PHS_THEMES_DIR')
-         && ($themes_stack = PHS::get_all_themes_stack($theme))) {
+            && ($themes_stack = PHS::get_all_themes_stack($theme))) {
             foreach ($themes_stack as $c_theme) {
-                if (!empty($c_theme)
+                if ($c_theme
                     && @file_exists(PHS_THEMES_DIR.$c_theme.'/'.$theme_relative_dir)
                     && @is_dir(PHS_THEMES_DIR.$c_theme.'/'.$theme_relative_dir)) {
                     $extra_dirs[PHS_THEMES_DIR.$c_theme.'/'.$theme_relative_dir.'/'] = PHS_THEMES_WWW.$c_theme.'/'.$theme_relative_dir.'/';

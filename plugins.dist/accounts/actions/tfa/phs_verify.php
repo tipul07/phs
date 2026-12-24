@@ -61,7 +61,7 @@ class PHS_Action_Verify extends PHS_Action
         $back_page = PHS_Params::_gp('back_page', PHS_Params::T_NOHTML);
 
         $foobar = PHS_Params::_p('foobar', PHS_Params::T_INT);
-        $tfa_code = PHS_Params::_p('tfa_code', PHS_Params::T_ASIS);
+        $tfa_code = PHS_Params::_p('tfa_code', PHS_Params::T_STRING);
         $remember_device = PHS_Params::_p('remember_device', PHS_Params::T_BOOL);
 
         $do_submit = PHS_Params::_p('do_submit');

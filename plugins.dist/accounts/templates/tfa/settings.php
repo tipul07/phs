@@ -14,9 +14,7 @@ if (!($libs_plugin = $this->view_var('libs_plugin'))
     return $this->_pt('Error loading required resources.');
 }
 
-if (!($tfa_arr = $this->view_var('tfa_data'))) {
-    $tfa_arr = null;
-}
+$tfa_arr = $this->view_var('tfa_data');
 ?>
 <div class="form_container">
 
@@ -25,19 +23,19 @@ if (!($tfa_arr = $this->view_var('tfa_data'))) {
     </section>
 
     <?php
-    if (empty($tfa_arr)
+    if (!$tfa_arr
         || !$tfa_model->is_setup_completed($tfa_arr)) {
         ?>
-        <div class="form-group row">
+        <div class="mb-2 row">
             <div class="col-sm-12">
                 <p class="text-center"><strong><?php echo $this->_pt('You didn\'t set up yet Two Factor Authentication for your account.'); ?></strong></p>
                 <p><?php echo $this->_pt('In order to strengthen your account security, it is recommended that you set up Two-Factor Authentication.'); ?></p>
-                <p><a href="https://en.wikipedia.org/wiki/Help:Two-factor_authentication"
+                <p><a href="https://en.wikipedia.org/wiki/Multi-factor_authentication"
                       target="_blank"><?php echo $this->_pt('What Two-Factor Authentication (TFA) means?'); ?></a></p>
             </div>
         </div>
 
-        <div class="form-group row">
+        <div class="mb-2 row">
             <div class="col-sm-12">
                 <a href="<?php echo PHS::url(PHS_Action_Setup::class); ?>"
                    class="btn btn-primary"><?php echo $this->_pte('Setup Two Factor Authentication'); ?></a>
@@ -46,7 +44,7 @@ if (!($tfa_arr = $this->view_var('tfa_data'))) {
         <?php
     }
 
-if (!empty($tfa_arr)
+if ($tfa_arr
     && $tfa_model->is_setup_completed($tfa_arr)
     && ($recovery_codes = $tfa_model->get_recovery_codes($tfa_arr))) {
     ?>
@@ -54,12 +52,12 @@ if (!empty($tfa_arr)
               action="<?php echo PHS::url(PHS_Action_Settings::class); ?>">
             <input type="hidden" name="foobar" value="1" />
             <div id="download_button_section">
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <p><?php echo $this->_pt('In case you didn\'t download your recovery codes yet, you still can, by providing a two factor authentication verification code first.'); ?></p>
                     </div>
                 </div>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <input type="button" id="do_download_codes" name="do_download_codes"
                                onclick="start_download()" class="btn btn-primary"
@@ -68,12 +66,12 @@ if (!empty($tfa_arr)
                 </div>
             </div>
             <div id="downloading_section" style="display:none;">
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <p><?php echo $this->_pt('In order to download your recovery codes, please provide a two factor authentication verification code first.'); ?></p>
                     </div>
                 </div>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <label for="tfa_code" class="col-sm-2 col-form-label"><?php echo $this->_pt('Verification Code'); ?></label>
                     <div class="col-sm-5">
                         <input type="text" id="tfa_code" name="tfa_code" autocomplete="tfa_code" class="form-control"
@@ -86,7 +84,7 @@ if (!empty($tfa_arr)
                                value="<?php echo $this->_pte('Check Code'); ?>" />
                     </div>
                 </div>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <input type="button" id="do_cancel_download_codes" name="do_cancel_download_codes"
                                onclick="cancel_download()" class="btn btn-primary"
@@ -98,13 +96,13 @@ if (!empty($tfa_arr)
         <script>
             function start_download()
             {
-                $("#download_button_section").hide();
-                $("#downloading_section").show();
+                PHS_JSEN.hide("download_button_section");
+                PHS_JSEN.show("downloading_section");
             }
             function cancel_download()
             {
-                $("#download_button_section").show();
-                $("#downloading_section").hide();
+                PHS_JSEN.show("download_button_section");
+                PHS_JSEN.hide("downloading_section");
             }
         </script>
 
@@ -114,12 +112,12 @@ if (!empty($tfa_arr)
             <input type="hidden" name="foobar" value="1" />
 
             <div id="cancel_tfa_button_section">
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <p><?php echo $this->_pt('Altough we don\'t recommend it, you can disable your Two Factor Authentication set up.'); ?></p>
                     </div>
                 </div>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <input type="button" id="do_start_cancel_tfa" name="do_start_cancel_tfa"
                                onclick="start_cancel_tfa()" class="btn btn-danger"
@@ -129,12 +127,12 @@ if (!empty($tfa_arr)
             </div>
 
             <div id="cancel_tfa_section" style="display:none;">
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <p><?php echo $this->_pt('Altough we don\'t recommend it, you can disable your Two Factor Authentication set up after providing a verification code.'); ?></p>
                     </div>
                 </div>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <label for="tfa_code" class="col-sm-2 col-form-label"><?php echo $this->_pt('Verification Code'); ?></label>
                     <div class="col-sm-5">
                         <input type="text" id="tfa_code_disable" name="tfa_code" autocomplete="tfa_code_disable" class="form-control"
@@ -146,7 +144,7 @@ if (!empty($tfa_arr)
                                value="<?php echo $this->_pte('Disable TFA Setup'); ?>" />
                     </div>
                 </div>
-                <div class="form-group row">
+                <div class="mb-2 row">
                     <div class="col-sm-12">
                         <input type="button" id="do_cancel_cancel_tfa" name="do_cancel_cancel_tfa"
                                onclick="stop_cancel_tfa()" class="btn btn-primary"
@@ -158,13 +156,13 @@ if (!empty($tfa_arr)
         <script>
             function start_cancel_tfa()
             {
-                $("#cancel_tfa_button_section").hide();
-                $("#cancel_tfa_section").show();
+                PHS_JSEN.hide("cancel_tfa_button_section");
+                PHS_JSEN.show("cancel_tfa_section");
             }
             function stop_cancel_tfa()
             {
-                $("#cancel_tfa_button_section").show();
-                $("#cancel_tfa_section").hide();
+                PHS_JSEN.show("cancel_tfa_button_section");
+                PHS_JSEN.hide("cancel_tfa_section");
             }
             function confirm_cancel_tfa()
             {

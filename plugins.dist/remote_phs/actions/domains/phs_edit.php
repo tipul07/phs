@@ -44,7 +44,7 @@ class PHS_Action_Edit extends PHS_Action
         }
 
         $did = PHS_params::_gp('did', PHS_params::T_INT);
-        $back_page = PHS_params::_gp('back_page', PHS_params::T_ASIS);
+        $back_page = PHS_params::_gp('back_page', PHS_params::T_STRING);
 
         if (!$did
             || !($domain_arr = $domains_model->get_details($did))
